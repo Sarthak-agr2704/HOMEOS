@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+:root {
+  --bg-primary: #080B12;
+  --bg-secondary: #0D111B;
+  --bg-elevated: #121927;
+  --bg-hover: #192236;
+  --border-subtle: #1C2638;
+  --border-active: #2C3C58;
+  
+  --text-primary: #F4F7FF;
+  --text-secondary: #929DB2;
+  --text-muted: #5E6A80;
+  
+  --cyan-electric: #54E7FF;
+  --cyan-glow: rgba(84, 231, 255, 0.2);
+  --violet-ai: #A78BFA;
+  --violet-glow: rgba(167, 139, 250, 0.2);
+  --status-positive: #5EE6A8;
+  --status-warning: #FFCA72;
+  --status-critical: #FF6178;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* Subtle tech grid background pattern */
+.obsidian-grid {
+  background-image: 
+    radial-gradient(circle at 50% 0%, rgba(84, 231, 255, 0.05) 0%, transparent 60%),
+    radial-gradient(circle at 100% 100%, rgba(167, 139, 250, 0.04) 0%, transparent 50%),
+    linear-gradient(rgba(28, 38, 56, 0.15) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(28, 38, 56, 0.15) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+}
+
+/* Glassmorphism panels */
+.glass-panel {
+  background: rgba(13, 17, 27, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-subtle);
+}
+
+.glass-panel-elevated {
+  background: rgba(18, 25, 39, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(84, 231, 255, 0.15);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #080B12;
+}
+::-webkit-scrollbar-thumb {
+  background: #1C2638;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #2C3C58;
+}
+
+/* Monospace font styling */
+.font-mono-tech {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  letter-spacing: -0.02em;
+}
+
+/* Subtle pulsing indicator */
+@keyframes pulse-cyan {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 12px rgba(84, 231, 255, 0.6);
+  }
+  50% {
+    opacity: 0.6;
+    transform: scale(1.08);
+    box-shadow: 0 0 4px rgba(84, 231, 255, 0.2);
+  }
+}
+
+.animate-pulse-cyan {
+  animation: pulse-cyan 2.4s ease-in-out infinite;
+}
