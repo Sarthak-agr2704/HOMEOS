@@ -10,7 +10,9 @@ import {
   NotificationModel,
   SimulatorStateModel,
   DailySummaryModel,
-  GraphModel
+  GraphModel,
+  SettingsModel,
+  AuditLogModel
 } from './types';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000';
@@ -33,7 +35,7 @@ async function fetchJson<T>(endpoint: string, options?: RequestInit): Promise<T>
     }
 
     return await res.json();
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error(`Fetch error at ${endpoint}:`, err);
     throw err;
   }
@@ -57,7 +59,7 @@ export const api = {
   },
   getEventDetail: (id: string) => fetchJson<EventDetailModel>(`/api/events/${id}`),
   getRelatedEvents: (id: string) => fetchJson<EventModel[]>(`/api/events/${id}/related`),
-  searchEvents: (searchReq: any) =>
+  searchEvents: (searchReq: Record<string, unknown>) =>
     fetchJson<EventModel[]>('/api/events/search', {
       method: 'POST',
       body: JSON.stringify(searchReq)
@@ -141,9 +143,9 @@ export const api = {
     fetchJson<{ status: string }>('/api/notifications/read-all', { method: 'POST' }),
 
   // Settings
-  getSettings: () => fetchJson<any>('/api/settings'),
-  getAuditLogs: () => fetchJson<any[]>('/api/settings/audit-logs'),
+  getSettings: () => fetchJson<SettingsModel>('/api/settings'),
+  getAuditLogs: () => fetchJson<AuditLogModel[]>('/api/settings/audit-logs'),
 
   // MCP Gateway
-  getMCPTools: () => fetchJson<any>('/api/mcp/tools')
+  getMCPTools: () => fetchJson<Record<string, unknown>>('/api/mcp/tools')
 };

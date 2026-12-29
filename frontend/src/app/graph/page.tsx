@@ -23,7 +23,18 @@ export default function HomeGraphPage() {
   };
 
   useEffect(() => {
-    fetchGraph();
+    let active = true;
+    api.getGraph()
+      .then((data) => {
+        if (active) setGraph(data);
+      })
+      .catch((err) => console.error(err))
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (

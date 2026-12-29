@@ -28,25 +28,27 @@ export function TopBar({ title = 'Command Center', onOpenCommandPalette }: TopBa
   const [showNotifs, setShowNotifs] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
 
-  // Poll simulator state & notifications
-  const refreshData = async () => {
-    try {
-      const [sState, notifs] = await Promise.all([
-        api.getSimulatorState(),
-        api.getNotifications()
-      ]);
-      setSimState(sState);
-      setNotifications(notifs);
-      setUnreadCount(notifs.filter((n) => !n.read).length);
-    } catch {
-      // Graceful fallback during startup
-    }
-  };
-
   useEffect(() => {
-    refreshData();
-    const interval = setInterval(refreshData, 3000);
-    return () => clearInterval(interval);
+    let active = true;
+    const load = () => {
+      Promise.all([api.getSimulatorState(), api.getNotifications()])
+        .then(([sState, notifs]) => {
+          if (active) {
+            setSimState(sState);
+            setNotifications(notifs);
+            setUnreadCount(notifs.filter((n) => !n.read).length);
+          }
+        })
+        .catch(() => {
+          // Graceful fallback during startup
+        });
+    };
+    load();
+    const interval = setInterval(load, 3000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
   }, []);
 
   const handleSimAction = async (action: string) => {

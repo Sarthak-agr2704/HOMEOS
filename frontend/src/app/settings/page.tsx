@@ -12,10 +12,11 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { SettingsModel, AuditLogModel } from '@/lib/types';
 
 export default function SettingsPage() {
-  const [settingsData, setSettingsData] = useState<any>(null);
-  const [auditLogs, setAuditLogs] = useState<any[]>([]);
+  const [settingsData, setSettingsData] = useState<SettingsModel | null>(null);
+  const [auditLogs, setAuditLogs] = useState<AuditLogModel[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

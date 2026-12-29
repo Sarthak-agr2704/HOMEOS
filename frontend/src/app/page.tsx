@@ -39,9 +39,23 @@ export default function HomeOverviewPage() {
   };
 
   useEffect(() => {
-    loadData();
-    const interval = setInterval(loadData, 3000);
-    return () => clearInterval(interval);
+    let active = true;
+    const load = () => {
+      api.getHomeOverview()
+        .then((data) => {
+          if (active) setOverview(data);
+        })
+        .catch((err) => console.error('Failed to load overview:', err))
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    };
+    load();
+    const interval = setInterval(load, 3000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
   }, []);
 
   return (

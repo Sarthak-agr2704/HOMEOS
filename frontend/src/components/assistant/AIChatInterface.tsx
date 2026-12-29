@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   Sparkles,
   Send,
@@ -42,12 +42,14 @@ export function AIChatInterface() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [conversationId, setConversationId] = useState<string | undefined>(undefined);
+  const msgCounterRef = useRef(1);
+  const nextMsgId = (prefix: string) => `${prefix}_${msgCounterRef.current++}`;
 
   const handleSend = async (queryText: string) => {
     if (!queryText.trim() || loading) return;
 
     const userMsg: MessageItem = {
-      id: `usr_${Date.now()}`,
+      id: nextMsgId('usr'),
       role: 'user',
       content: queryText
     };
@@ -61,19 +63,20 @@ export function AIChatInterface() {
       setConversationId(res.conversation_id);
 
       const assistantMsg: MessageItem = {
-        id: `ast_${Date.now()}`,
+        id: nextMsgId('ast'),
         role: 'assistant',
         content: res.response,
         responseMeta: res
       };
       setMessages((prev) => [...prev, assistantMsg]);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Unable to connect to service';
       setMessages((prev) => [
         ...prev,
         {
-          id: `err_${Date.now()}`,
+          id: nextMsgId('err'),
           role: 'assistant',
-          content: `Intelligence engine communication fault: ${err.message || 'Unable to connect to service'}.`
+          content: `Intelligence engine communication fault: ${message}.`
         }
       ]);
     } finally {

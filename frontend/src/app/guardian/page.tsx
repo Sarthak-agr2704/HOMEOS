@@ -32,9 +32,23 @@ export default function GuardianPage() {
   };
 
   useEffect(() => {
-    fetchIncidents();
-    const interval = setInterval(fetchIncidents, 3000);
-    return () => clearInterval(interval);
+    let active = true;
+    const load = () => {
+      api.getIncidents()
+        .then((data) => {
+          if (active) setIncidents(data);
+        })
+        .catch((err) => console.error(err))
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    };
+    load();
+    const interval = setInterval(load, 3000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
   }, []);
 
   const filteredIncidents = incidents.filter((i) => {

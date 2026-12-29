@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   BrainCircuit,
   Check,
@@ -20,7 +20,7 @@ export default function PredictionsPage() {
   const [predictions, setPredictions] = useState<PredictionModel[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchPredictions = async () => {
+  const fetchPredictions = useCallback(async () => {
     try {
       const data = await api.getPredictions();
       setPredictions(data);
@@ -29,10 +29,21 @@ export default function PredictionsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchPredictions();
+    let active = true;
+    api.getPredictions()
+      .then((data) => {
+        if (active) setPredictions(data);
+      })
+      .catch((err) => console.error(err))
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleFeedback = async (id: string, feedback: 'useful' | 'incorrect' | 'dismissed') => {

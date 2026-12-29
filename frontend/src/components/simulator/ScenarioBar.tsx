@@ -37,10 +37,28 @@ export function ScenarioBar({ onEventGenerated }: ScenarioBarProps) {
   };
 
   useEffect(() => {
-    fetchState();
-    const interval = setInterval(fetchState, 1500);
-    return () => clearInterval(interval);
-  }, []);
+    let active = true;
+    const load = () => {
+      api.getSimulatorState()
+        .then((s) => {
+          if (active) {
+            setState(s);
+            if (s.is_running && onEventGenerated) {
+              onEventGenerated();
+            }
+          }
+        })
+        .catch(() => {
+          // Fail silently during startup
+        });
+    };
+    load();
+    const interval = setInterval(load, 1500);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [onEventGenerated]);
 
   const handleStart = async () => {
     setLoading(true);

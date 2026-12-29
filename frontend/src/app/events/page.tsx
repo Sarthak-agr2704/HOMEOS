@@ -33,9 +33,23 @@ export default function LiveEventsPage() {
   };
 
   useEffect(() => {
-    fetchEvents();
-    const interval = setInterval(fetchEvents, 2500);
-    return () => clearInterval(interval);
+    let active = true;
+    const load = () => {
+      api.getEvents({ limit: 40 })
+        .then((data) => {
+          if (active) setEvents(data);
+        })
+        .catch((err) => console.error(err))
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    };
+    load();
+    const interval = setInterval(load, 2500);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
   }, []);
 
   const filtered = events.filter((e) => {

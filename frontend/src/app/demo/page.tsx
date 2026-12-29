@@ -307,7 +307,7 @@ export default function HackathonDemoTourPage() {
         {currentStep === 4 && (
           <div className="space-y-4 rounded-2xl bg-[#080B12] p-6 border border-[#1C2638]">
             <p className="text-xs text-[#929DB2] leading-relaxed">
-              Submit the query: <strong>"What happened while I was away?"</strong> The AI assistant will invoke backend tools, retrieve physical evidence records from persistent memory, and provide a grounded explanation with citations.
+              Submit the query: <strong>&ldquo;What happened while I was away?&rdquo;</strong> The AI assistant will invoke backend tools, retrieve physical evidence records from persistent memory, and provide a grounded explanation with citations.
             </p>
 
             <button
@@ -353,7 +353,7 @@ export default function HackathonDemoTourPage() {
         {currentStep === 5 && (
           <div className="space-y-4 rounded-2xl bg-[#080B12] p-6 border border-[#1C2638]">
             <p className="text-xs text-[#929DB2] leading-relaxed">
-              Submit the query: <strong>"Has anything similar happened before?"</strong> Predictive Intelligence checks statistical recurrence and past resolved incidents to explain historical sample size.
+              Submit the query: <strong>&ldquo;Has anything similar happened before?&rdquo;</strong> Predictive Intelligence checks statistical recurrence and past resolved incidents to explain historical sample size.
             </p>
 
             <button

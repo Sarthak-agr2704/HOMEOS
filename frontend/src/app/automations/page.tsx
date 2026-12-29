@@ -17,19 +17,19 @@ export default function AutomationsPage() {
   const [automations, setAutomations] = useState<AutomationModel[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchAutomations = async () => {
-    try {
-      const data = await api.getAutomations();
-      setAutomations(data);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchAutomations();
+    let active = true;
+    api.getAutomations()
+      .then((data) => {
+        if (active) setAutomations(data);
+      })
+      .catch((err) => console.error(err))
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleToggle = async (id: string, currentEnabled: boolean) => {

@@ -21,7 +21,7 @@ export interface DeviceModel {
   connection_status: 'online' | 'offline' | 'degraded';
   battery_level?: number;
   last_seen_at: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }
 
 export interface EventModel {
@@ -35,7 +35,7 @@ export interface EventModel {
   received_at: string;
   source: string;
   severity: 'info' | 'low' | 'medium' | 'high' | 'critical';
-  structured_payload: Record<string, any>;
+  structured_payload: Record<string, unknown>;
   is_simulated: boolean;
   sequence_id?: string;
   incident_id?: string;
@@ -127,7 +127,7 @@ export interface GraphNodeModel {
   type: 'household' | 'location' | 'device' | 'event' | 'sequence' | 'incident' | 'prediction';
   sub_label?: string;
   status?: string;
-  metadata: Record<string, any>;
+  metadata: Record<string, unknown>;
 }
 
 export interface GraphEdgeModel {
@@ -168,10 +168,10 @@ export interface AutomationModel {
   name: string;
   description?: string;
   trigger_type: string;
-  trigger_config: Record<string, any>;
-  condition_config: Record<string, any>;
+  trigger_config: Record<string, unknown>;
+  condition_config: Record<string, unknown>;
   action_type: string;
-  action_config: Record<string, any>;
+  action_config: Record<string, unknown>;
   enabled: boolean;
   created_at: string;
   last_executed_at?: string;
@@ -216,4 +216,19 @@ export interface DailySummaryModel {
   key_events: EventModel[];
   sequences: EventSequenceModel[];
   briefing: string;
+}
+
+export interface SettingsModel {
+  household_name?: string;
+  timezone?: string;
+  ai_provider_status?: string;
+  [key: string]: unknown;
+}
+
+export interface AuditLogModel {
+  id: string;
+  timestamp: string;
+  actor: string;
+  action: string;
+  target_type?: string;
 }

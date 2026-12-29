@@ -30,7 +30,18 @@ export default function DevicesPage() {
   };
 
   useEffect(() => {
-    fetchDevices();
+    let active = true;
+    api.getDevices()
+      .then((data) => {
+        if (active) setDevices(data);
+      })
+      .catch((err) => console.error(err))
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const onlineCount = devices.filter((d) => d.connection_status === 'online').length;

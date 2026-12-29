@@ -45,7 +45,21 @@ export default function LifeReplayPage() {
   };
 
   useEffect(() => {
-    loadData();
+    let active = true;
+    Promise.all([api.getDailySummary(), api.getTimeline()])
+      .then(([sumData, evts]) => {
+        if (active) {
+          setDailySummary(sumData);
+          setEvents(evts);
+        }
+      })
+      .catch((err) => console.error(err))
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
