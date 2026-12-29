@@ -1,4 +1,4 @@
-# HOME//OS: The AI Operating System for the Physical World
+# HOMEOS: The AI Operating System for the Physical World
 
 > An enterprise-grade, privacy-first AI Operating System that synthesizes multimodal sensor streams, contextual event understanding, persistent household memory, and qualified predictive intelligence into an autonomous home intelligence platform.
 
@@ -6,7 +6,7 @@
 
 ## 🌟 Overview & Key Pillars
 
-HOME//OS transforms fragmented smart devices into a unified, proactive cognitive platform:
+HOMEOS transforms fragmented smart devices into a unified, proactive cognitive platform:
 
 1. **Guardian Safety & Transparent Explainability**
    - Real-time spatiotemporal incident detection (perimeter breaches, restricted-hour access, sensor degradation).
