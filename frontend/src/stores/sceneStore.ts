@@ -34,7 +34,7 @@ function defaultLightingForHour(): LightingPreset {
 
 export const useSceneStore = create<SceneState>((set) => ({
   viewMode: '3d',
-  roofOpen: false,
+  roofOpen: true,
   selectedRoomId: null,
   selectedObjectId: null,
   lightingPreset: defaultLightingForHour(),

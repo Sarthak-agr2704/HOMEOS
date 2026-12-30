@@ -25,7 +25,6 @@ import {
   MetricTile,
   SectionHeading,
   StatusPill,
-  LoadingSkeleton,
 } from '@/components/ui/AmbientPrimitives';
 
 function getGreeting(): string {
@@ -79,21 +78,6 @@ export default function HomeOverviewPage() {
     router.push(`/assistant?q=${encodeURIComponent(q)}`);
   };
 
-  if (loading && !overview) {
-    return (
-      <div className="space-y-6 max-w-6xl mx-auto">
-        <LoadingSkeleton className="h-44" />
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <LoadingSkeleton className="h-28" />
-          <LoadingSkeleton className="h-28" />
-          <LoadingSkeleton className="h-28" />
-          <LoadingSkeleton className="h-28" />
-        </div>
-        <LoadingSkeleton className="h-80" />
-      </div>
-    );
-  }
-
   const hasIncidents = (overview?.incidents_requiring_review ?? 0) > 0;
   const safetyTone = hasIncidents ? 'caution' : 'healthy';
 
@@ -114,8 +98,14 @@ export default function HomeOverviewPage() {
           <div className="space-y-3 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2">
               <StatusPill
-                label={hasIncidents ? 'Attention suggested' : 'In harmony'}
-                tone={safetyTone}
+                label={
+                  loading && !overview
+                    ? 'Connecting to home...'
+                    : hasIncidents
+                    ? 'Attention suggested'
+                    : 'In harmony'
+                }
+                tone={loading && !overview ? 'neutral' : safetyTone}
               />
               {overview?.household_name && (
                 <span className="text-xs font-medium text-[var(--text-muted)]">
