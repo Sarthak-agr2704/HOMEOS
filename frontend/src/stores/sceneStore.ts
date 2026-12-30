@@ -23,21 +23,14 @@ interface SceneState {
   triggerResetCamera: () => void;
 }
 
-function defaultLightingForHour(): LightingPreset {
-  if (typeof window === 'undefined') return 'afternoon';
-  const hr = new Date().getHours();
-  if (hr < 11) return 'morning';
-  if (hr < 17) return 'afternoon';
-  if (hr < 21) return 'evening';
-  return 'night';
-}
-
 export const useSceneStore = create<SceneState>((set) => ({
   viewMode: '3d',
   roofOpen: true,
   selectedRoomId: null,
   selectedObjectId: null,
-  lightingPreset: defaultLightingForHour(),
+  // Always open in warm, bright architectural daylight so every room & object reads clearly.
+  // Users can switch to Morning, Evening, or Night manually from the control bar.
+  lightingPreset: 'afternoon',
   showRelationships: false,
   cinemaSkipped: false,
   resetCameraTrigger: 0,
