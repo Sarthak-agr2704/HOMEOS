@@ -15,16 +15,11 @@ export function useDevicePerformance(): DevicePerfProfile {
       return { webglSupported: true, dpr: [1, 1.5], shadows: true, lowPower: false };
     }
 
-    let webglSupported = false;
-    try {
-      const canvas = document.createElement('canvas');
-      webglSupported = Boolean(
-        window.WebGLRenderingContext &&
-          (canvas.getContext('webgl2') || canvas.getContext('webgl'))
-      );
-    } catch {
-      webglSupported = false;
-    }
+    // Check API availability without permanently consuming a WebGL context slot.
+    // Genuine context-creation failures are caught by WebGLErrorBoundary with details.
+    const hasWebGLApi = Boolean(
+      window.WebGL2RenderingContext || window.WebGLRenderingContext
+    );
 
     const nav = window.navigator as Navigator & { deviceMemory?: number };
     const cores = nav.hardwareConcurrency || 4;
@@ -33,8 +28,8 @@ export function useDevicePerformance(): DevicePerfProfile {
     const lowPower = cores <= 2 || mem <= 2 || isNarrow;
 
     return {
-      webglSupported,
-      dpr: lowPower ? [1, 1.25] : [1, 1.75],
+      webglSupported: hasWebGLApi,
+      dpr: lowPower ? [1, 1.25] : [1, 1.5],
       shadows: !lowPower,
       lowPower,
     };

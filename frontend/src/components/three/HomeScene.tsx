@@ -21,15 +21,17 @@ interface HomeSceneProps {
 }
 
 class WebGLErrorBoundary extends Component<
-  { fallback: React.ReactNode; children: React.ReactNode },
-  { hasError: boolean }
+  { renderFallback: (errorMsg: string) => React.ReactNode; children: React.ReactNode },
+  { hasError: boolean; errorMsg: string }
 > {
-  state = { hasError: false };
-  static getDerivedStateFromError() {
-    return { hasError: true };
+  state = { hasError: false, errorMsg: '' };
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, errorMsg: error?.message || 'WebGL initialization error' };
   }
   render() {
-    return this.state.hasError ? this.props.fallback : this.props.children;
+    return this.state.hasError
+      ? this.props.renderFallback(this.state.errorMsg)
+      : this.props.children;
   }
 }
 
@@ -83,22 +85,26 @@ export function HomeScene({
 
   const isNightOrEvening = lightingPreset === 'evening' || lightingPreset === 'night';
 
-  const fallback = (
+  const makeFallback = (reason: string) => (
     <SceneFallback
       locations={locations}
       unresolvedIncidents={unresolvedIncidents}
       activeLocationId={selectedRoomId}
       onSelectLocation={onSelectRoom}
-      reason="WebGL is unavailable on this device — showing the interactive 2D home map."
+      reason={reason}
     />
   );
 
   if (!perf.webglSupported) {
-    return fallback;
+    return makeFallback('This browser does not expose WebGL — showing the interactive 2D home map.');
   }
 
   return (
-    <WebGLErrorBoundary fallback={fallback}>
+    <WebGLErrorBoundary
+      renderFallback={(msg) =>
+        makeFallback(`3D preview fell back to 2D (${msg}). Enable hardware acceleration in browser settings if disabled.`)
+      }
+    >
       <div
         className={`relative w-full ${heightClass} rounded-3xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-secondary)] shadow-[var(--shadow-card)]`}
         role="img"
@@ -109,7 +115,7 @@ export function HomeScene({
             shadows={perf.shadows}
             dpr={perf.dpr}
             camera={{ position: [6.8, 5.2, 7.6], fov: 36 }}
-            gl={{ antialias: true, powerPreference: 'default' }}
+            gl={{ antialias: true, powerPreference: 'default', failIfMajorPerformanceCaveat: false }}
           >
             <SceneLighting preset={lightingPreset} shadows={perf.shadows} />
             <CameraRig resetTrigger={resetCameraTrigger} />
@@ -132,6 +138,7 @@ export function HomeScene({
             />
             <ContactShadows
               position={[0, -0.54, 0]}
+              frames={1}
               opacity={isNightOrEvening ? 0.45 : 0.28}
               scale={11}
               blur={2.4}
