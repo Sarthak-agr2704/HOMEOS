@@ -41,9 +41,13 @@ export default function HomeOverviewPage() {
   const [error, setError] = useState<string | null>(null);
   const [selectedRoom, setSelectedRoom] = useState<string | null>(null);
   const [quickQuery, setQuickQuery] = useState('');
+  const [greeting, setGreeting] = useState('Welcome home. Everything is in harmony.');
 
   useEffect(() => {
     let active = true;
+    const timer = window.setTimeout(() => {
+      if (active) setGreeting(getGreeting());
+    }, 0);
     const load = () => {
       api
         .getHomeOverview()
@@ -64,6 +68,7 @@ export default function HomeOverviewPage() {
     const interval = setInterval(load, 10000);
     return () => {
       active = false;
+      window.clearTimeout(timer);
       clearInterval(interval);
     };
   }, []);
@@ -115,7 +120,7 @@ export default function HomeOverviewPage() {
             </div>
 
             <h1 className="font-heading text-2xl sm:text-3xl lg:text-4xl font-semibold text-[var(--text-primary)] tracking-tight leading-tight">
-              {getGreeting()}
+              {greeting}
             </h1>
 
             <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
