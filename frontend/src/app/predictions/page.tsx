@@ -2,19 +2,24 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  BrainCircuit,
-  Check,
-  ThumbsUp,
-  ThumbsDown,
-  XCircle,
-  Clock,
   Sparkles,
   RefreshCw,
-  AlertCircle
+  ThumbsUp,
+  ThumbsDown,
+  X,
+  CalendarClock,
+  Info,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PredictionModel } from '@/lib/types';
 import { ScenarioBar } from '@/components/simulator/ScenarioBar';
+import {
+  AmbientCard,
+  EmptyState,
+  SectionHeading,
+  StatusPill,
+  LoadingSkeleton,
+} from '@/components/ui/AmbientPrimitives';
 
 export default function PredictionsPage() {
   const [predictions, setPredictions] = useState<PredictionModel[]>([]);
@@ -33,7 +38,8 @@ export default function PredictionsPage() {
 
   useEffect(() => {
     let active = true;
-    api.getPredictions()
+    api
+      .getPredictions()
       .then((data) => {
         if (active) setPredictions(data);
       })
@@ -56,124 +62,158 @@ export default function PredictionsPage() {
   };
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto pb-12">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#1C2638] pb-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <BrainCircuit className="h-5 w-5 text-[#A78BFA]" />
-            <h1 className="text-2xl font-bold tracking-tight text-[#F4F7FF]">Predictive Intelligence</h1>
-            <span className="rounded bg-[#A78BFA]/15 px-2 py-0.5 text-[10px] font-mono font-bold text-[#A78BFA]">
-              QUALIFIED PATTERNS
-            </span>
-          </div>
-          <p className="text-xs text-[#929DB2] mt-1">
-            Statistical recurrence patterns derived strictly from verified event observations (min sample N=5). No fabricated predictions.
-          </p>
-        </div>
+    <div className="space-y-8 max-w-6xl mx-auto pb-8">
+      <SectionHeading
+        eyebrow="Adaptive intelligence"
+        title="Insights & Routines"
+        subtitle="Evidence-based patterns calculated from your household's actual event history, with sample sizes and honest uncertainty."
+        action={
+          <button
+            type="button"
+            onClick={fetchPredictions}
+            className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 py-2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            <span>Re-evaluate</span>
+          </button>
+        }
+      />
 
-        <button
-          onClick={fetchPredictions}
-          className="flex items-center gap-2 rounded-xl border border-[#1C2638] bg-[#0D111B] px-3.5 py-2 text-xs font-mono text-[#929DB2] hover:text-[#F4F7FF] hover:border-[#2C3C58] transition-all"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          <span>Refresh Analysis</span>
-        </button>
-      </div>
-
-      {/* Simulator Shortcut to Qualify Patterns via Scenario D */}
       <ScenarioBar onEventGenerated={fetchPredictions} />
 
-      {/* Predictions Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {predictions.map((p) => {
-          const isColdStart = p.status === 'insufficient_data';
-
-          return (
-            <div
-              key={p.id}
-              className={`rounded-2xl border p-6 shadow-2xl backdrop-blur-xl transition-all ${
-                isColdStart
-                  ? 'border-[#1C2638] bg-[#0D111B]/60 opacity-80'
-                  : 'border-[#54E7FF]/30 bg-gradient-to-br from-[#0D111B] via-[#121927] to-[#0A0E18]'
-              }`}
-            >
-              {/* Card Top */}
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-[#A78BFA]">
-                  {p.prediction_type.replace('_', ' ')}
-                </span>
-
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`rounded px-2 py-0.5 text-[10px] font-mono font-bold uppercase ${
-                      isColdStart
-                        ? 'bg-[#1C2638] text-[#929DB2]'
-                        : 'bg-[#5EE6A8]/20 text-[#5EE6A8]'
-                    }`}
-                  >
-                    {isColdStart ? 'Cold Start' : `${Math.round(p.confidence * 100)}% Confidence`}
-                  </span>
-                </div>
-              </div>
-
-              {/* Title & Description */}
-              <h3 className="text-base font-bold text-[#F4F7FF] mb-2">{p.title}</h3>
-              <p className="text-xs text-[#929DB2] leading-relaxed mb-4">{p.description}</p>
-
-              {/* Window & Sample Size Badge */}
-              <div className="grid grid-cols-2 gap-2 text-xs font-mono bg-[#080B12] p-3 rounded-xl border border-[#1C2638] mb-4">
-                <div>
-                  <span className="text-[10px] text-[#5E6A80] block">TIME WINDOW</span>
-                  <span className="text-[#54E7FF] font-semibold">{p.time_window || 'Calibrating'}</span>
-                </div>
-                <div>
-                  <span className="text-[10px] text-[#5E6A80] block">SAMPLE SIZE</span>
-                  <span className="text-[#F4F7FF] font-semibold">N = {p.sample_size} Verified</span>
-                </div>
-              </div>
-
-              {/* Evidence Text */}
-              <p className="text-[11px] text-[#5E6A80] font-mono mb-4">
-                Evidence: <span className="text-[#929DB2]">{p.evidence}</span>
-              </p>
-
-              {/* Feedback Actions */}
-              <div className="flex items-center justify-between border-t border-[#1C2638] pt-4">
-                <span className="text-[10px] text-[#5E6A80] font-mono">
-                  {p.feedback ? `Feedback: ${p.feedback.toUpperCase()}` : 'Provide Prediction Feedback:'}
-                </span>
-
-                <div className="flex items-center gap-1.5">
-                  <button
-                    onClick={() => handleFeedback(p.id, 'useful')}
-                    className={`flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs transition-all ${
-                      p.feedback === 'useful'
-                        ? 'border-[#5EE6A8] bg-[#5EE6A8]/20 text-[#5EE6A8]'
-                        : 'border-[#1C2638] bg-[#121927] text-[#929DB2] hover:text-[#5EE6A8]'
-                    }`}
-                  >
-                    <ThumbsUp className="h-3 w-3" />
-                    <span>Useful</span>
-                  </button>
-
-                  <button
-                    onClick={() => handleFeedback(p.id, 'incorrect')}
-                    className={`flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs transition-all ${
-                      p.feedback === 'incorrect'
-                        ? 'border-[#FF6178] bg-[#FF6178]/20 text-[#FF6178]'
-                        : 'border-[#1C2638] bg-[#121927] text-[#929DB2] hover:text-[#FF6178]'
-                    }`}
-                  >
-                    <ThumbsDown className="h-3 w-3" />
-                    <span>Incorrect</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          );
-        })}
+      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 flex items-start gap-3 text-xs text-[var(--text-secondary)]">
+        <Info className="h-4 w-4 shrink-0 text-[var(--accent-primary)] mt-0.5" />
+        <p className="leading-relaxed">
+          Patterns require at least <strong className="text-[var(--text-primary)]">5 observations</strong> before being marked active. Cold-start patterns clearly show how many observations are still needed.
+        </p>
       </div>
+
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <LoadingSkeleton className="h-48" />
+          <LoadingSkeleton className="h-48" />
+        </div>
+      ) : predictions.length === 0 ? (
+        <EmptyState
+          icon={<Sparkles className="h-6 w-6" />}
+          title="Still learning your home"
+          description="No insights have been generated yet. Run Scenario D in Demo Studio or collect real household events to begin discovering routines."
+        />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {predictions.map((p) => {
+            const isInsufficient = p.status === 'insufficient_data' || p.status === 'learning';
+            const tone =
+              p.status === 'active' || p.status === 'established'
+                ? 'healthy'
+                : p.status === 'pattern_changed'
+                ? 'caution'
+                : 'neutral';
+
+            return (
+              <AmbientCard key={p.id} className="p-6 flex flex-col justify-between gap-4">
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <StatusPill
+                      label={p.status.replace(/_/g, ' ')}
+                      tone={tone}
+                      className="py-0.5 text-[11px] capitalize"
+                    />
+                    <span className="text-xs font-medium text-[var(--text-muted)] tabular-nums">
+                      N={p.sample_size} observations
+                    </span>
+                  </div>
+
+                  <h3 className="font-heading text-base font-semibold text-[var(--text-primary)]">
+                    {p.title}
+                  </h3>
+                  <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+                    {p.description}
+                  </p>
+
+                  {p.time_window && (
+                    <div className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-sage-soft)] px-3 py-1.5 text-xs font-medium text-[var(--accent-secondary)]">
+                      <CalendarClock className="h-3.5 w-3.5" />
+                      <span>{p.time_window}</span>
+                    </div>
+                  )}
+
+                  {/* Confidence bar */}
+                  <div className="space-y-1.5 pt-1">
+                    <div className="flex justify-between text-xs text-[var(--text-muted)]">
+                      <span>{isInsufficient ? 'Observation progress' : 'Pattern consistency'}</span>
+                      <span className="tabular-nums font-medium text-[var(--text-primary)]">
+                        {isInsufficient
+                          ? `${Math.min(p.sample_size, 5)}/5`
+                          : `${Math.round(p.confidence * 100)}%`}
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-[var(--bg-secondary)] overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          isInsufficient ? 'bg-[var(--accent-honey)]' : 'bg-[var(--accent-sage)]'
+                        }`}
+                        style={{
+                          width: `${
+                            isInsufficient
+                              ? Math.min(100, (p.sample_size / 5) * 100)
+                              : Math.round(p.confidence * 100)
+                          }%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  <p className="text-xs text-[var(--text-muted)] border-t border-[var(--border-subtle)] pt-3">
+                    {p.evidence}
+                  </p>
+                </div>
+
+                {/* Feedback buttons */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                  <span className="text-[11px] text-[var(--text-muted)]">
+                    {p.feedback ? `Feedback saved: ${p.feedback}` : 'Is this helpful?'}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleFeedback(p.id, 'useful')}
+                      className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs transition-colors ${
+                        p.feedback === 'useful'
+                          ? 'border-[var(--status-healthy-border)] bg-[var(--status-healthy-bg)] text-[var(--status-healthy)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'
+                      }`}
+                    >
+                      <ThumbsUp className="h-3 w-3" />
+                      <span>Confirm</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleFeedback(p.id, 'incorrect')}
+                      className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs transition-colors ${
+                        p.feedback === 'incorrect'
+                          ? 'border-[var(--status-caution-border)] bg-[var(--status-caution-bg)] text-[var(--status-caution)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'
+                      }`}
+                    >
+                      <ThumbsDown className="h-3 w-3" />
+                      <span>Incorrect</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Dismiss insight"
+                      onClick={() => handleFeedback(p.id, 'dismissed')}
+                      className="inline-flex items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
+                </div>
+              </AmbientCard>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

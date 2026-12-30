@@ -5,14 +5,22 @@ import {
   Cpu,
   Battery,
   Wifi,
+  WifiOff,
   AlertTriangle,
-  CheckCircle2,
   RefreshCw,
-  Sliders,
-  Radio
+  MapPin,
+  Clock,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { DeviceModel } from '@/lib/types';
+import {
+  AmbientCard,
+  MetricTile,
+  SectionHeading,
+  StatusPill,
+  EmptyState,
+  LoadingSkeleton,
+} from '@/components/ui/AmbientPrimitives';
 
 export default function DevicesPage() {
   const [devices, setDevices] = useState<DeviceModel[]>([]);
@@ -31,7 +39,8 @@ export default function DevicesPage() {
 
   useEffect(() => {
     let active = true;
-    api.getDevices()
+    api
+      .getDevices()
       .then((data) => {
         if (active) setDevices(data);
       })
@@ -45,100 +54,139 @@ export default function DevicesPage() {
   }, []);
 
   const onlineCount = devices.filter((d) => d.connection_status === 'online').length;
-  const degradedCount = devices.filter((d) => d.connection_status !== 'online').length;
+  const attentionCount = devices.filter((d) => d.connection_status !== 'online').length;
+
+  // Group devices by room
+  const grouped = devices.reduce<Record<string, DeviceModel[]>>((acc, d) => {
+    const room = d.location_name || 'Unassigned';
+    if (!acc[room]) acc[room] = [];
+    acc[room].push(d);
+    return acc;
+  }, {});
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto pb-12">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#1C2638] pb-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <Cpu className="h-5 w-5 text-[#54E7FF]" />
-            <h1 className="text-2xl font-bold tracking-tight text-[#F4F7FF]">Hardware & Devices</h1>
-            <span className="rounded bg-[#54E7FF]/15 px-2 py-0.5 text-[10px] font-mono font-bold text-[#54E7FF]">
-              SENSORY MATRIX
-            </span>
-          </div>
-          <p className="text-xs text-[#929DB2] mt-1">
-            Physical edge sensors, smart locks, camera feeds, and environmental monitors.
-          </p>
-        </div>
-
-        <button
-          onClick={fetchDevices}
-          className="flex items-center gap-2 rounded-xl border border-[#1C2638] bg-[#0D111B] px-3.5 py-2 text-xs font-mono text-[#929DB2] hover:text-[#F4F7FF] hover:border-[#2C3C58] transition-all"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          <span>Refresh Telemetry</span>
-        </button>
-      </div>
-
-      {/* Metrics Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-xl border border-[#1C2638] bg-[#0D111B] p-4">
-          <span className="text-[11px] font-mono text-[#929DB2]">TOTAL HARDWARE</span>
-          <p className="text-2xl font-bold font-mono text-[#F4F7FF] mt-1">{devices.length}</p>
-        </div>
-        <div className="rounded-xl border border-[#5EE6A8]/30 bg-[#5EE6A8]/5 p-4">
-          <span className="text-[11px] font-mono text-[#5EE6A8]">ONLINE TELEMETRY</span>
-          <p className="text-2xl font-bold font-mono text-[#5EE6A8] mt-1">{onlineCount}</p>
-        </div>
-        <div className="rounded-xl border border-[#FFCA72]/30 bg-[#FFCA72]/5 p-4">
-          <span className="text-[11px] font-mono text-[#FFCA72]">DEGRADED / ATTENTION</span>
-          <p className="text-2xl font-bold font-mono text-[#FFCA72] mt-1">{degradedCount}</p>
-        </div>
-      </div>
-
-      {/* Devices Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {devices.map((d) => (
-          <div
-            key={d.id}
-            className="rounded-2xl border border-[#1C2638] bg-[#0D111B]/80 p-5 shadow-2xl backdrop-blur-xl space-y-4 hover:border-[#2C3C58] transition-all"
+    <div className="space-y-8 max-w-6xl mx-auto pb-8">
+      <SectionHeading
+        eyebrow="Connected home"
+        title="Devices"
+        subtitle="Room-by-room device health, battery levels, connection sources, and last-seen timestamps."
+        action={
+          <button
+            type="button"
+            onClick={fetchDevices}
+            className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 py-2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
-            <div className="flex items-start justify-between">
-              <div>
-                <h3 className="text-sm font-bold text-[#F4F7FF]">{d.name}</h3>
-                <span className="text-[10px] font-mono text-[#54E7FF] uppercase">
-                  {d.type.replace('_', ' ')}
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5 font-mono text-[10px]">
-                <span
-                  className={`h-2 w-2 rounded-full ${
-                    d.connection_status === 'online' ? 'bg-[#5EE6A8]' : 'bg-[#FFCA72] animate-pulse'
-                  }`}
-                />
-                <span className={d.connection_status === 'online' ? 'text-[#5EE6A8]' : 'text-[#FFCA72]'}>
-                  {d.connection_status.toUpperCase()}
-                </span>
-              </div>
-            </div>
+            <RefreshCw className="h-3.5 w-3.5" />
+            <span>Refresh</span>
+          </button>
+        }
+      />
 
-            <div className="space-y-2 rounded-xl bg-[#080B12] p-3 border border-[#1C2638] text-xs font-mono">
-              <div className="flex justify-between">
-                <span className="text-[#5E6A80]">ZONE:</span>
-                <span className="text-[#F4F7FF] font-sans">{d.location_name || 'Unassigned'}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#5E6A80]">BATTERY:</span>
-                <span className="text-[#54E7FF]">
-                  {d.battery_level !== undefined && d.battery_level !== null ? `${d.battery_level}%` : 'Mains Powered'}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#5E6A80]">SOURCE:</span>
-                <span className="text-[#929DB2] uppercase">{d.integration_source}</span>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between text-[10px] font-mono text-[#5E6A80] pt-1">
-              <span>LAST TELEMETRY:</span>
-              <span>{new Date(d.last_seen_at).toLocaleTimeString()}</span>
-            </div>
-          </div>
-        ))}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <MetricTile
+          label="Total devices"
+          value={devices.length}
+          hint="Paired or simulated sensors"
+          icon={<Cpu className="h-4 w-4" />}
+          tone="neutral"
+        />
+        <MetricTile
+          label="Online"
+          value={onlineCount}
+          hint="Reporting normally"
+          icon={<Wifi className="h-4 w-4" />}
+          tone="healthy"
+        />
+        <MetricTile
+          label="Needs attention"
+          value={attentionCount}
+          hint={attentionCount === 0 ? 'All devices healthy' : 'Offline or degraded'}
+          icon={<AlertTriangle className="h-4 w-4" />}
+          tone={attentionCount > 0 ? 'caution' : 'healthy'}
+        />
       </div>
+
+      {loading ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <LoadingSkeleton className="h-36" />
+          <LoadingSkeleton className="h-36" />
+          <LoadingSkeleton className="h-36" />
+        </div>
+      ) : devices.length === 0 ? (
+        <EmptyState
+          icon={<Cpu className="h-6 w-6" />}
+          title="No devices connected yet"
+          description="Configure Home Assistant or MQTT in Settings, or start Demo Studio to explore simulated sensors."
+        />
+      ) : (
+        <div className="space-y-8">
+          {Object.entries(grouped).map(([room, list]) => (
+            <section key={room} className="space-y-3">
+              <div className="flex items-center gap-2">
+                <MapPin className="h-4 w-4 text-[var(--accent-primary)]" />
+                <h3 className="font-heading text-base font-semibold text-[var(--text-primary)]">
+                  {room}
+                </h3>
+                <span className="text-xs text-[var(--text-muted)]">({list.length})</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {list.map((d) => {
+                  const isOnline = d.connection_status === 'online';
+                  const isDegraded = d.connection_status === 'degraded';
+                  const tone = isOnline ? 'healthy' : isDegraded ? 'caution' : 'critical';
+
+                  return (
+                    <AmbientCard key={d.id} className="p-5 space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h4 className="font-heading text-sm font-semibold text-[var(--text-primary)] truncate">
+                            {d.name}
+                          </h4>
+                          <p className="text-xs text-[var(--text-muted)] capitalize">
+                            {d.type.replace(/_/g, ' ')}
+                          </p>
+                        </div>
+                        <StatusPill
+                          label={d.connection_status}
+                          tone={tone}
+                          className="py-0.5 text-[11px]"
+                        />
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">
+                        <span className="inline-flex items-center gap-1">
+                          {isOnline ? (
+                            <Wifi className="h-3.5 w-3.5 text-[var(--accent-secondary)]" />
+                          ) : (
+                            <WifiOff className="h-3.5 w-3.5 text-[var(--status-caution)]" />
+                          )}
+                          <span className="capitalize">{d.integration_source}</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <Battery className="h-3.5 w-3.5" />
+                          {d.battery_level !== undefined && d.battery_level !== null
+                            ? `${d.battery_level}%`
+                            : 'Wired'}
+                        </span>
+                      </div>
+
+                      <p className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
+                        <Clock className="h-3 w-3" />
+                        Last seen{' '}
+                        {new Date(d.last_seen_at).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </p>
+                    </AmbientCard>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

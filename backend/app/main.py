@@ -7,7 +7,6 @@ from app.database import engine, Base, SessionLocal
 from app.seed_data import seed_database
 from app.services.pipeline import ws_manager
 
-# Import all routers
 from app.routers import (
     home,
     events,
@@ -21,12 +20,13 @@ from app.routers import (
     simulator,
     notifications,
     settings as settings_router,
-    mcp
+    mcp,
+    integrations,
 )
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: Create tables and seed initial fixtures
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
@@ -34,45 +34,46 @@ async def lifespan(app: FastAPI):
     finally:
         db.close()
     yield
-    # Shutdown
+
 
 app = FastAPI(
     title="HOME//OS API",
-    description="The AI Operating System for the Physical World - Unified Intelligence Backend",
-    version="1.0.0",
-    lifespan=lifespan
+    description="HOME//OS 2.0 — Ambient Living & Real AI Intelligence Backend",
+    version="2.0.0",
+    lifespan=lifespan,
 )
 
-# CORS Middleware
+# Explicit CORS allowlist (wildcard disabled unless ALLOW_CORS_WILDCARD=true)
+allowed_origins = settings.CORS_ORIGINS + (["*"] if settings.ALLOW_CORS_WILDCARD else [])
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.CORS_ORIGINS + ["*"],
-    allow_credentials=True,
+    allow_origins=allowed_origins,
+    allow_credentials=not settings.ALLOW_CORS_WILDCARD,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Health Check
+
 @app.get("/api/health")
 def health_check():
     return {
         "status": "healthy",
         "app": settings.APP_NAME,
-        "version": "1.0.0",
+        "version": "2.0.0",
         "is_demo_mode": settings.IS_DEMO_MODE,
+        "auth_enabled": settings.AUTH_ENABLED,
         "ai_provider": settings.AI_PROVIDER,
-        "database": "sqlite_connected",
+        "database": "connected",
         "pipeline_state": "active",
-        "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat()
+        "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
     }
 
-# WebSocket for real-time event streaming
+
 @app.websocket("/ws/events")
 async def websocket_events_endpoint(websocket: WebSocket):
     await ws_manager.connect(websocket)
     try:
         while True:
-            # Keepalive / ping reception
             data = await websocket.receive_text()
             if data == "ping":
                 await websocket.send_text("pong")
@@ -81,7 +82,7 @@ async def websocket_events_endpoint(websocket: WebSocket):
     except Exception:
         ws_manager.disconnect(websocket)
 
-# Include Routers
+
 app.include_router(home.router)
 app.include_router(events.router)
 app.include_router(incidents.router)
@@ -95,6 +96,7 @@ app.include_router(simulator.router)
 app.include_router(notifications.router)
 app.include_router(settings_router.router)
 app.include_router(mcp.router)
+app.include_router(integrations.router)
 
 if __name__ == "__main__":
     import uvicorn

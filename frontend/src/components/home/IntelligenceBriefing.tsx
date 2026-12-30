@@ -2,108 +2,75 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { Sparkles, ArrowRight, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { IntelligenceBriefingModel } from '@/lib/types';
-import { Sparkles, ShieldCheck, AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { AmbientCard, StatusPill } from '@/components/ui/AmbientPrimitives';
 
 interface IntelligenceBriefingProps {
   briefing: IntelligenceBriefingModel;
-  onInspectSupporting?: () => void;
+  hasIncidents?: boolean;
 }
 
-export function IntelligenceBriefing({ briefing, onInspectSupporting }: IntelligenceBriefingProps) {
-  const hasConcerns = briefing.active_concerns && briefing.active_concerns.length > 0;
-
+export function IntelligenceBriefing({ briefing, hasIncidents = false }: IntelligenceBriefingProps) {
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-[#1C2638] bg-gradient-to-br from-[#0D111B] via-[#121927] to-[#0A0E18] p-6 shadow-2xl backdrop-blur-xl">
-      {/* Ambient background glow */}
-      <div className="absolute top-0 right-0 -mt-10 -mr-10 h-64 w-64 rounded-full bg-[#54E7FF]/5 blur-3xl pointer-events-none" />
-      <div className="absolute bottom-0 left-1/3 -mb-10 h-48 w-48 rounded-full bg-[#A78BFA]/5 blur-3xl pointer-events-none" />
-
-      {/* Top Header Badge */}
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#54E7FF]/15 text-[#54E7FF]">
+    <AmbientCard className="p-6 flex flex-col gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]">
             <Sparkles className="h-4 w-4" />
-          </div>
+          </span>
           <div>
-            <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#54E7FF]">
-              Intelligence Briefing
-            </span>
-            <span className="ml-2 text-[10px] text-[#5E6A80] font-mono">
-              GENERATED {new Date(briefing.generated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-            </span>
+            <p className="text-xs font-medium text-[var(--text-muted)]">Home Briefing</p>
+            <h3 className="font-heading text-base font-semibold text-[var(--text-primary)]">
+              {briefing.headline}
+            </h3>
           </div>
         </div>
-
-        <div className="flex items-center gap-1.5 rounded-full border border-[#1C2638] bg-[#080B12]/60 px-2.5 py-1 text-[10px] font-mono text-[#929DB2]">
-          <ShieldCheck className="h-3.5 w-3.5 text-[#5EE6A8]" />
-          <span>{briefing.confidence_level}</span>
-        </div>
+        <StatusPill
+          label={hasIncidents ? 'Needs review' : briefing.confidence_level || 'Grounded'}
+          tone={hasIncidents ? 'caution' : 'healthy'}
+        />
       </div>
 
-      {/* Headline & Summary */}
-      <h2 className="text-xl font-bold tracking-tight text-[#F4F7FF] mb-2">
-        {briefing.headline}
-      </h2>
-      <p className="text-sm text-[#929DB2] leading-relaxed mb-5 max-w-3xl">
+      <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
         {briefing.summary}
       </p>
 
-      {/* Key Observations and Concerns Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-[#1C2638]/60 pt-4 mb-4">
-        {/* Observations */}
-        <div>
-          <h4 className="text-[11px] font-mono uppercase tracking-wider text-[#929DB2] mb-2 flex items-center gap-1.5">
-            <CheckCircle2 className="h-3.5 w-3.5 text-[#5EE6A8]" />
-            <span>Key Observations</span>
-          </h4>
-          <ul className="space-y-1.5 text-xs text-[#F4F7FF]">
-            {briefing.key_observations.map((obs, idx) => (
-              <li key={idx} className="flex items-start gap-2">
-                <span className="text-[#54E7FF] font-mono text-sm leading-none">•</span>
-                <span className="text-[#929DB2] leading-snug">{obs}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+      {briefing.key_observations && briefing.key_observations.length > 0 && (
+        <ul className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
+          {briefing.key_observations.map((obs, idx) => (
+            <li key={idx} className="flex items-start gap-2.5 text-sm text-[var(--text-primary)]">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--accent-secondary)] mt-0.5" />
+              <span>{obs}</span>
+            </li>
+          ))}
+        </ul>
+      )}
 
-        {/* Concerns or Status */}
-        <div>
-          <h4 className="text-[11px] font-mono uppercase tracking-wider text-[#929DB2] mb-2 flex items-center gap-1.5">
-            <AlertCircle className={`h-3.5 w-3.5 ${hasConcerns ? 'text-[#FFCA72]' : 'text-[#5EE6A8]'}`} />
-            <span>{hasConcerns ? 'Active Recommendations' : 'Integrity Status'}</span>
-          </h4>
-          {hasConcerns ? (
-            <ul className="space-y-1.5 text-xs text-[#F4F7FF]">
-              {briefing.active_concerns.map((con, idx) => (
-                <li key={idx} className="flex items-start gap-2">
-                  <span className="text-[#FFCA72] font-mono text-sm leading-none">•</span>
-                  <span className="text-[#FFCA72] leading-snug">{con}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-xs text-[#5EE6A8] leading-snug">
-              All zones verified nominal. Zero unauthorized physical transitions recorded.
-            </p>
-          )}
+      {briefing.active_concerns && briefing.active_concerns.length > 0 && (
+        <div className="rounded-xl border border-[var(--status-caution-border)] bg-[var(--status-caution-bg)] p-3.5 space-y-1.5">
+          {briefing.active_concerns.map((concern, idx) => (
+            <div key={idx} className="flex items-start gap-2 text-xs text-[var(--status-caution)] font-medium">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+              <span>{concern}</span>
+            </div>
+          ))}
         </div>
-      </div>
+      )}
 
-      {/* Actions */}
-      <div className="flex items-center justify-between border-t border-[#1C2638]/60 pt-4">
-        <div className="text-[11px] text-[#5E6A80] font-mono">
-          Linked to {briefing.supporting_event_ids.length} verified physical events
-        </div>
-
+      <div className="flex items-center justify-between pt-2 text-xs text-[var(--text-muted)]">
+        <span>
+          Grounded in {briefing.supporting_event_ids.length} recent record
+          {briefing.supporting_event_ids.length === 1 ? '' : 's'}
+        </span>
         <Link
-          href="/replay"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#54E7FF] hover:text-[#54E7FF]/80 transition-colors"
+          href={hasIncidents ? '/guardian' : '/replay'}
+          className="inline-flex items-center gap-1 font-medium text-[var(--accent-primary)] hover:underline"
         >
-          <span>Inspect Supporting Event Records</span>
+          <span>{hasIncidents ? 'Review in Guardian' : 'Open Life Replay'}</span>
           <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>
-    </div>
+    </AmbientCard>
   );
 }

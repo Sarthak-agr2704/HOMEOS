@@ -1,304 +1,240 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
-import { GraphModel, GraphNodeModel, GraphEdgeModel } from '@/lib/types';
-import {
-  Network,
-  Home,
-  MapPin,
-  Cpu,
-  Activity,
-  ShieldAlert,
-  BrainCircuit,
-  Filter,
-  X,
-  ExternalLink
-} from 'lucide-react';
+import React, { useState } from 'react';
+import { GraphModel, GraphNodeModel } from '@/lib/types';
+import { AmbientCard, StatusPill } from '@/components/ui/AmbientPrimitives';
 
-interface GraphCanvasProps {
-  graph: GraphModel;
-}
+const TYPE_COLOR: Record<string, string> = {
+  household: 'var(--accent-primary)',
+  location: 'var(--accent-sage)',
+  device: 'var(--accent-honey)',
+  event: 'var(--accent-clay)',
+  incident: 'var(--status-critical)',
+  prediction: 'var(--accent-olive)',
+  sequence: 'var(--text-secondary)',
+};
 
-export function GraphCanvas({ graph }: GraphCanvasProps) {
+export function GraphCanvas({ graph }: { graph: GraphModel }) {
+  const [selectedType, setSelectedType] = useState<string>('all');
   const [selectedNode, setSelectedNode] = useState<GraphNodeModel | null>(null);
-  const [filterType, setFilterType] = useState<string>('all');
+  const [viewMode, setViewMode] = useState<'map' | 'list'>('map');
 
-  // Filter nodes based on selected type
-  const filteredNodes = useMemo(() => {
-    if (filterType === 'all') return graph.nodes;
-    return graph.nodes.filter((n) => n.type === filterType);
-  }, [graph.nodes, filterType]);
+  const types = Array.from(new Set(graph.nodes.map((n) => n.type)));
+  const visibleNodes =
+    selectedType === 'all' ? graph.nodes : graph.nodes.filter((n) => n.type === selectedType);
+  const visibleIds = new Set(visibleNodes.map((n) => n.id));
+  const visibleEdges = graph.edges.filter(
+    (e) => visibleIds.has(e.source) && visibleIds.has(e.target)
+  );
 
-  const filteredNodeIds = useMemo(() => new Set(filteredNodes.map((n) => n.id)), [filteredNodes]);
-
-  const filteredEdges = useMemo(() => {
-    return graph.edges.filter((e) => filteredNodeIds.has(e.source) && filteredNodeIds.has(e.target));
-  }, [graph.edges, filteredNodeIds]);
-
-  // Compute node coordinates in a circular/layered layout
-  const nodePositions = useMemo(() => {
-    const pos = new Map<string, { x: number; y: number }>();
-    const centerX = 420;
-    const centerY = 240;
-
-    // Household at center
-    const household = filteredNodes.find((n) => n.type === 'household');
-    if (household) pos.set(household.id, { x: centerX, y: centerY });
-
-    // Locations in inner ring
-    const locs = filteredNodes.filter((n) => n.type === 'location');
-    locs.forEach((loc, idx) => {
-      const angle = (idx / Math.max(locs.length, 1)) * 2 * Math.PI;
-      pos.set(loc.id, {
-        x: centerX + Math.cos(angle) * 150,
-        y: centerY + Math.sin(angle) * 110
+  // Simple deterministic radial layout
+  const cx = 360;
+  const cy = 220;
+  const positions = new Map<string, { x: number; y: number }>();
+  const count = Math.max(1, visibleNodes.length);
+  visibleNodes.forEach((node, idx) => {
+    if (node.type === 'household') {
+      positions.set(node.id, { x: cx, y: cy });
+    } else {
+      const angle = (idx / count) * Math.PI * 2 - Math.PI / 2;
+      const radius = node.type === 'location' ? 115 : 185;
+      positions.set(node.id, {
+        x: cx + Math.cos(angle) * radius * 1.35,
+        y: cy + Math.sin(angle) * radius * 0.85,
       });
-    });
-
-    // Devices & Incidents in middle ring
-    const middleNodes = filteredNodes.filter((n) => ['device', 'incident', 'sequence'].includes(n.type));
-    middleNodes.forEach((node, idx) => {
-      const angle = (idx / Math.max(middleNodes.length, 1)) * 2 * Math.PI + 0.3;
-      pos.set(node.id, {
-        x: centerX + Math.cos(angle) * 260,
-        y: centerY + Math.sin(angle) * 170
-      });
-    });
-
-    // Events & Predictions in outer ring
-    const outerNodes = filteredNodes.filter((n) => ['event', 'prediction'].includes(n.type));
-    outerNodes.forEach((node, idx) => {
-      const angle = (idx / Math.max(outerNodes.length, 1)) * 2 * Math.PI + 0.6;
-      pos.set(node.id, {
-        x: centerX + Math.cos(angle) * 350,
-        y: centerY + Math.sin(angle) * 200
-      });
-    });
-
-    return pos;
-  }, [filteredNodes]);
-
-  const getNodeColor = (type: string) => {
-    switch (type) {
-      case 'household':
-        return '#54E7FF';
-      case 'location':
-        return '#A78BFA';
-      case 'device':
-        return '#5EE6A8';
-      case 'incident':
-        return '#FF6178';
-      case 'event':
-        return '#FFCA72';
-      case 'prediction':
-        return '#929DB2';
-      default:
-        return '#54E7FF';
     }
-  };
+  });
 
   return (
-    <div className="rounded-2xl border border-[#1C2638] bg-[#0D111B]/80 p-5 shadow-2xl backdrop-blur-xl">
-      {/* Filters Bar */}
-      <div className="flex flex-wrap items-center justify-between border-b border-[#1C2638] pb-4 mb-4 gap-4">
-        <div className="flex items-center gap-2">
-          <Network className="h-4 w-4 text-[#54E7FF]" />
-          <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-[#F4F7FF]">
-            Persistent Home Intelligence Graph
-          </h3>
-          <span className="rounded bg-[#54E7FF]/10 px-2 py-0.5 text-[10px] font-mono text-[#54E7FF]">
-            {filteredNodes.length} Nodes • {filteredEdges.length} Edges
-          </span>
-        </div>
-
-        {/* Filter Pills */}
-        <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          {['all', 'location', 'device', 'incident', 'event', 'prediction'].map((t) => (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSelectedType('all')}
+            className={`rounded-full px-3 py-1 text-xs font-medium border ${
+              selectedType === 'all'
+                ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
+                : 'border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)]'
+            }`}
+          >
+            All ({graph.nodes.length})
+          </button>
+          {types.map((t) => (
             <button
               key={t}
-              onClick={() => setFilterType(t)}
-              className={`rounded-lg px-2.5 py-1 font-mono uppercase text-[10px] transition-all ${
-                filterType === t
-                  ? 'bg-[#54E7FF] text-[#080B12] font-bold shadow-[0_0_12px_rgba(84,231,255,0.4)]'
-                  : 'bg-[#121927] text-[#929DB2] hover:text-[#F4F7FF] hover:bg-[#192236]'
+              type="button"
+              onClick={() => setSelectedType(t)}
+              className={`rounded-full px-3 py-1 text-xs font-medium border capitalize ${
+                selectedType === t
+                  ? 'border-[var(--accent-primary)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)]'
               }`}
             >
               {t}
             </button>
           ))}
         </div>
+
+        <div className="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-0.5 text-xs">
+          <button
+            type="button"
+            onClick={() => setViewMode('map')}
+            className={`px-3 py-1 rounded-lg font-medium ${
+              viewMode === 'map'
+                ? 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]'
+                : 'text-[var(--text-secondary)]'
+            }`}
+          >
+            Graph view
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('list')}
+            className={`px-3 py-1 rounded-lg font-medium ${
+              viewMode === 'list'
+                ? 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]'
+                : 'text-[var(--text-secondary)]'
+            }`}
+          >
+            List view
+          </button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* SVG Graph Canvas */}
-        <div className="lg:col-span-8 relative rounded-xl border border-[#1C2638] bg-[#080B12] overflow-hidden p-2">
-          <svg viewBox="0 0 840 480" className="w-full h-auto select-none">
-            {/* Background Grid Pattern */}
-            <defs>
-              <pattern id="graphGrid" width="30" height="30" patternUnits="userSpaceOnUse">
-                <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#162032" strokeWidth="0.5" />
-              </pattern>
-            </defs>
-            <rect width="840" height="480" fill="url(#graphGrid)" />
-
-            {/* EDGES */}
-            {filteredEdges.map((edge) => {
-              const p1 = nodePositions.get(edge.source);
-              const p2 = nodePositions.get(edge.target);
-              if (!p1 || !p2) return null;
-
-              const isHighlighted =
-                selectedNode && (selectedNode.id === edge.source || selectedNode.id === edge.target);
-
-              return (
-                <line
-                  key={edge.id}
-                  x1={p1.x}
-                  y1={p1.y}
-                  x2={p2.x}
-                  y2={p2.y}
-                  stroke={isHighlighted ? '#54E7FF' : '#1C2638'}
-                  strokeWidth={isHighlighted ? '2' : '1'}
-                  strokeDasharray={edge.relation === 'TRIGGERED_BY' ? '3 3' : undefined}
-                  className="transition-colors duration-200"
-                />
-              );
-            })}
-
-            {/* NODES */}
-            {filteredNodes.map((node) => {
-              const pos = nodePositions.get(node.id);
-              if (!pos) return null;
-
-              const isSelected = selectedNode?.id === node.id;
-              const color = getNodeColor(node.type);
-
-              return (
-                <g
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="lg:col-span-8">
+          {viewMode === 'map' ? (
+            <AmbientCard className="p-4 overflow-x-auto">
+              <svg
+                viewBox="0 0 720 440"
+                className="w-full h-auto min-w-[340px]"
+                role="img"
+                aria-label="Home intelligence relationship graph"
+              >
+                {visibleEdges.map((edge) => {
+                  const s = positions.get(edge.source);
+                  const t = positions.get(edge.target);
+                  if (!s || !t) return null;
+                  return (
+                    <line
+                      key={edge.id}
+                      x1={s.x}
+                      y1={s.y}
+                      x2={t.x}
+                      y2={t.y}
+                      stroke="var(--border-strong)"
+                      strokeWidth="1.25"
+                      strokeOpacity="0.85"
+                    />
+                  );
+                })}
+                {visibleNodes.map((node) => {
+                  const pos = positions.get(node.id);
+                  if (!pos) return null;
+                  const isSelected = selectedNode?.id === node.id;
+                  const color = TYPE_COLOR[node.type] || 'var(--text-muted)';
+                  return (
+                    <g
+                      key={node.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setSelectedNode(node)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedNode(node);
+                        }
+                      }}
+                      className="cursor-pointer focus:outline-none"
+                    >
+                      <circle
+                        cx={pos.x}
+                        cy={pos.y}
+                        r={node.type === 'household' ? 24 : isSelected ? 17 : 13}
+                        fill="var(--bg-card)"
+                        stroke={color}
+                        strokeWidth={isSelected ? 3 : 2}
+                      />
+                      <circle
+                        cx={pos.x}
+                        cy={pos.y}
+                        r={node.type === 'household' ? 9 : 5}
+                        fill={color}
+                      />
+                      <text
+                        x={pos.x}
+                        y={pos.y + (node.type === 'household' ? 38 : 26)}
+                        textAnchor="middle"
+                        fill="var(--text-primary)"
+                        fontSize="10"
+                        fontWeight="500"
+                        fontFamily="var(--font-dm-sans), sans-serif"
+                      >
+                        {node.label.slice(0, 20)}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            </AmbientCard>
+          ) : (
+            <AmbientCard className="divide-y divide-[var(--border-subtle)]">
+              {visibleNodes.map((node) => (
+                <button
                   key={node.id}
-                  transform={`translate(${pos.x}, ${pos.y})`}
+                  type="button"
                   onClick={() => setSelectedNode(node)}
-                  className="cursor-pointer group"
+                  className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left hover:bg-[var(--bg-hover)] transition-colors"
                 >
-                  {/* Halo on selection */}
-                  {isSelected && (
-                    <circle r="22" fill={color} fillOpacity="0.2" className="animate-pulse" />
-                  )}
-
-                  <circle
-                    r={node.type === 'household' ? '18' : node.type === 'location' ? '14' : '10'}
-                    fill="#080B12"
-                    stroke={isSelected ? '#54E7FF' : color}
-                    strokeWidth={isSelected ? '2.5' : '1.5'}
-                    className="transition-all group-hover:stroke-white"
-                  />
-
-                  {/* Core Icon or Dot */}
-                  <circle
-                    r={node.type === 'household' ? '6' : '4'}
-                    fill={color}
-                  />
-
-                  {/* Node Label Text */}
-                  <text
-                    y={node.type === 'household' ? '28' : '22'}
-                    textAnchor="middle"
-                    fill={isSelected ? '#54E7FF' : '#F4F7FF'}
-                    fontSize="9"
-                    fontFamily="monospace"
-                    className="select-none pointer-events-none font-medium"
-                  >
-                    {node.label.length > 18 ? node.label.slice(0, 16) + '...' : node.label}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-[var(--text-primary)] truncate">
+                      {node.label}
+                    </p>
+                    {node.sub_label && (
+                      <p className="text-xs text-[var(--text-muted)] truncate">{node.sub_label}</p>
+                    )}
+                  </div>
+                  <StatusPill label={node.type} tone="neutral" showIcon={false} className="py-0.5 text-[11px] capitalize" />
+                </button>
+              ))}
+            </AmbientCard>
+          )}
         </div>
 
-        {/* Selected Entity Node Inspector */}
-        <div className="lg:col-span-4 rounded-xl border border-[#1C2638] bg-[#080B12] p-4 space-y-4">
-          <div className="flex items-center justify-between border-b border-[#1C2638] pb-3">
-            <div>
-              <span className="text-[10px] font-mono uppercase tracking-wider text-[#929DB2]">
-                Entity Inspector
-              </span>
-              <h4 className="text-sm font-bold text-[#F4F7FF]">
-                {selectedNode ? selectedNode.label : 'Select Node'}
-              </h4>
-            </div>
-
-            {selectedNode && (
-              <span
-                className="rounded px-2 py-0.5 text-[10px] font-mono uppercase font-semibold"
-                style={{
-                  backgroundColor: `${getNodeColor(selectedNode.type)}20`,
-                  color: getNodeColor(selectedNode.type)
-                }}
-              >
-                {selectedNode.type}
-              </span>
+        <div className="lg:col-span-4">
+          <AmbientCard className="p-5 space-y-3">
+            <h3 className="font-heading text-sm font-semibold text-[var(--text-primary)]">
+              {selectedNode ? selectedNode.label : 'Select an entity'}
+            </h3>
+            {selectedNode ? (
+              <>
+                <StatusPill label={selectedNode.type} tone="accent" showIcon={false} className="capitalize" />
+                {selectedNode.sub_label && (
+                  <p className="text-xs text-[var(--text-secondary)]">{selectedNode.sub_label}</p>
+                )}
+                {selectedNode.status && (
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Status: <span className="font-medium text-[var(--text-primary)]">{selectedNode.status}</span>
+                  </p>
+                )}
+                <div className="pt-2 border-t border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">
+                  Connected relationships:{' '}
+                  <strong className="text-[var(--text-primary)]">
+                    {
+                      graph.edges.filter(
+                        (e) => e.source === selectedNode.id || e.target === selectedNode.id
+                      ).length
+                    }
+                  </strong>
+                </div>
+              </>
+            ) : (
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                Click any room, device, event, or insight node on the Home Map (or switch to the accessible List view) to inspect how everything connects.
+              </p>
             )}
-          </div>
-
-          {selectedNode ? (
-            <div className="space-y-3 text-xs">
-              <div>
-                <span className="text-[10px] font-mono text-[#5E6A80] block mb-0.5">SUBTITLE / STATUS</span>
-                <p className="text-[#F4F7FF] font-medium">{selectedNode.sub_label || 'Nominal'}</p>
-              </div>
-
-              <div>
-                <span className="text-[10px] font-mono text-[#5E6A80] block mb-0.5">ENTITY IDENTIFIER</span>
-                <p className="font-mono text-[11px] text-[#54E7FF] bg-[#121927] p-1.5 rounded border border-[#1C2638]">
-                  {selectedNode.id}
-                </p>
-              </div>
-
-              {Object.keys(selectedNode.metadata).length > 0 && (
-                <div>
-                  <span className="text-[10px] font-mono text-[#5E6A80] block mb-1">METADATA PROPERTIES</span>
-                  <div className="space-y-1 bg-[#121927]/60 p-2 rounded-lg border border-[#1C2638]">
-                    {Object.entries(selectedNode.metadata).map(([k, v]) => (
-                      <div key={k} className="flex justify-between text-[11px]">
-                        <span className="text-[#929DB2] capitalize">{k}:</span>
-                        <span className="font-mono text-[#F4F7FF]">{String(v)}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Connected Relationships */}
-              <div>
-                <span className="text-[10px] font-mono text-[#5E6A80] block mb-1">CONNECTED RELATIONS</span>
-                <div className="space-y-1">
-                  {graph.edges
-                    .filter((e) => e.source === selectedNode.id || e.target === selectedNode.id)
-                    .map((e) => {
-                      const otherId = e.source === selectedNode.id ? e.target : e.source;
-                      const otherNode = graph.nodes.find((n) => n.id === otherId);
-                      return (
-                        <div
-                          key={e.id}
-                          onClick={() => otherNode && setSelectedNode(otherNode)}
-                          className="flex items-center justify-between rounded bg-[#121927] p-2 hover:border-[#54E7FF]/40 border border-transparent cursor-pointer transition-all"
-                        >
-                          <span className="font-mono text-[10px] text-[#54E7FF]">{e.relation}</span>
-                          <span className="text-[#F4F7FF] truncate max-w-[140px] text-right">
-                            {otherNode?.label || otherId}
-                          </span>
-                        </div>
-                      );
-                    })}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="py-8 text-center text-xs text-[#5E6A80]">
-              Click any node in the graph to inspect its connected relations, metadata, and telemetry links.
-            </div>
-          )}
+          </AmbientCard>
         </div>
       </div>
     </div>

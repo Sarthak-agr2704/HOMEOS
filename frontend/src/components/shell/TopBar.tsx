@@ -1,202 +1,195 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
 import {
   Search,
   Bell,
+  Sun,
+  Moon,
+  CheckCheck,
+  Wifi,
+  WifiOff,
   Play,
   Pause,
-  RotateCcw,
-  Sparkles,
-  ShieldCheck,
-  Check,
-  AlertTriangle,
-  Info
 } from 'lucide-react';
 import { api } from '@/lib/api';
-import { SimulatorStateModel, NotificationModel } from '@/lib/types';
+import { NotificationModel, SimulatorStateModel } from '@/lib/types';
+import { useTheme } from '@/components/ui/ThemeProvider';
 
 interface TopBarProps {
   title?: string;
   onOpenCommandPalette: () => void;
 }
 
-export function TopBar({ title = 'Command Center', onOpenCommandPalette }: TopBarProps) {
+export function TopBar({ onOpenCommandPalette }: TopBarProps) {
+  const { theme, toggleTheme } = useTheme();
   const [simState, setSimState] = useState<SimulatorStateModel | null>(null);
   const [notifications, setNotifications] = useState<NotificationModel[]>([]);
   const [showNotifs, setShowNotifs] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [connected, setConnected] = useState<boolean>(true);
 
   useEffect(() => {
     let active = true;
     const load = () => {
       Promise.all([api.getSimulatorState(), api.getNotifications()])
         .then(([sState, notifs]) => {
-          if (active) {
-            setSimState(sState);
-            setNotifications(notifs);
-            setUnreadCount(notifs.filter((n) => !n.read).length);
-          }
+          if (!active) return;
+          setSimState(sState);
+          setNotifications(notifs);
+          setUnreadCount(notifs.filter((n) => !n.read).length);
+          setConnected(true);
         })
         .catch(() => {
-          // Graceful fallback during startup
+          if (active) setConnected(false);
         });
     };
     load();
-    const interval = setInterval(load, 3000);
+    const interval = setInterval(load, 8000);
     return () => {
       active = false;
       clearInterval(interval);
     };
   }, []);
 
-  const handleSimAction = async (action: string) => {
-    try {
-      const updated = await api.controlSimulator(action);
-      setSimState(updated);
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
   const handleMarkAllRead = async () => {
     try {
       await api.markAllNotificationsRead();
       setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
       setUnreadCount(0);
-    } catch (err) {
-      console.error(err);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleSimToggle = async () => {
+    if (!simState) return;
+    try {
+      const action = simState.is_running ? 'pause' : 'resume';
+      const updated = await api.controlSimulator(action);
+      setSimState(updated);
+    } catch {
+      // ignore
     }
   };
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 w-full items-center justify-between border-b border-[#1C2638] bg-[#080B12]/80 px-6 backdrop-blur-xl">
-      {/* Title & Environment Badge */}
-      <div className="flex items-center gap-3">
-        <h1 className="text-base font-semibold tracking-wide text-[#F4F7FF]">{title}</h1>
-        <div className="hidden sm:flex items-center gap-1.5 rounded-full border border-[#54E7FF]/20 bg-[#54E7FF]/10 px-2.5 py-0.5">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#54E7FF] animate-pulse"></span>
-          <span className="text-[10px] font-mono font-medium tracking-wider text-[#54E7FF]">
-            DEMO ENVIRONMENT
-          </span>
-        </div>
+    <header className="sticky top-0 z-30 flex h-[72px] shrink-0 items-center justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/90 backdrop-blur-md px-4 sm:px-6 lg:px-8">
+      {/* Left: mobile brand / search button */}
+      <div className="flex items-center gap-3 min-w-0">
+        <span className="lg:hidden flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-primary)] text-white font-heading font-semibold text-xs">
+          H
+        </span>
+        <button
+          type="button"
+          onClick={onOpenCommandPalette}
+          className="flex items-center gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 py-2 text-xs sm:text-sm text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors w-auto sm:w-64 md:w-80 text-left shadow-[var(--shadow-soft)]"
+          aria-label="Search or ask your home"
+        >
+          <Search className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
+          <span className="truncate hidden sm:inline">Search home, events, or ask...</span>
+          <span className="sm:hidden">Search</span>
+        </button>
       </div>
 
-      {/* Center/Right Actions */}
-      <div className="flex items-center gap-3">
-        {/* Command Search Shortcut Button */}
-        <button
-          onClick={onOpenCommandPalette}
-          className="flex items-center gap-2 rounded-lg border border-[#1C2638] bg-[#0D111B] px-3 py-1.5 text-xs text-[#929DB2] hover:border-[#2C3C58] hover:text-[#F4F7FF] transition-all"
+      {/* Right: connectivity, simulator pill, theme toggle, notifications */}
+      <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        {/* Live / Demo connectivity indicator */}
+        <div
+          className={`hidden md:flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium ${
+            connected
+              ? 'border-[var(--status-healthy-border)] bg-[var(--status-healthy-bg)] text-[var(--status-healthy)]'
+              : 'border-[var(--status-caution-border)] bg-[var(--status-caution-bg)] text-[var(--status-caution)]'
+          }`}
+          title={connected ? 'Backend connected' : 'Waiting for backend'}
         >
-          <Search className="h-3.5 w-3.5 text-[#54E7FF]" />
-          <span className="hidden md:inline">Command Palette</span>
-          <kbd className="hidden md:inline rounded bg-[#192236] px-1.5 py-0.5 text-[10px] font-mono text-[#54E7FF]">
-            Ctrl K
-          </kbd>
-        </button>
+          {connected ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
+          <span>{connected ? 'Connected' : 'Reconnecting'}</span>
+        </div>
 
-        {/* Simulator Quick Status / Controller */}
-        {simState && (
-          <div className="hidden lg:flex items-center gap-2 rounded-lg border border-[#1C2638] bg-[#0D111B] px-2.5 py-1">
-            <span className="text-[11px] font-mono text-[#929DB2]">
-              SIM: {simState.is_running ? (
-                <span className="text-[#54E7FF] font-semibold">
-                  Step {simState.current_step}/{simState.total_steps}
-                </span>
-              ) : (
-                <span className="text-[#5E6A80]">IDLE</span>
-              )}
-            </span>
-
-            {simState.is_running ? (
-              simState.is_paused ? (
-                <button
-                  onClick={() => handleSimAction('resume')}
-                  className="rounded p-1 text-[#5EE6A8] hover:bg-[#121927]"
-                  title="Resume Scenario"
-                >
-                  <Play className="h-3 w-3" />
-                </button>
-              ) : (
-                <button
-                  onClick={() => handleSimAction('pause')}
-                  className="rounded p-1 text-[#FFCA72] hover:bg-[#121927]"
-                  title="Pause Scenario"
-                >
-                  <Pause className="h-3 w-3" />
-                </button>
-              )
-            ) : (
-              <Link
-                href="/demo"
-                className="flex items-center gap-1 rounded bg-[#54E7FF]/15 px-2 py-0.5 text-[10px] font-medium text-[#54E7FF] hover:bg-[#54E7FF]/25"
-              >
-                <Sparkles className="h-2.5 w-2.5" />
-                Launch Demo
-              </Link>
-            )}
-
-            <button
-              onClick={() => handleSimAction('reset')}
-              className="rounded p-1 text-[#929DB2] hover:text-[#F4F7FF]"
-              title="Reset Simulator"
-            >
-              <RotateCcw className="h-3 w-3" />
-            </button>
-          </div>
+        {/* Simulator running indicator */}
+        {simState && simState.is_running && (
+          <button
+            type="button"
+            onClick={handleSimToggle}
+            className="hidden sm:flex items-center gap-1.5 rounded-full border border-[var(--accent-primary)]/30 bg-[var(--accent-primary-soft)] px-3 py-1.5 text-xs font-medium text-[var(--accent-primary)]"
+          >
+            {simState.is_paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+            <span>{simState.is_paused ? 'Demo paused' : 'Demo active'}</span>
+          </button>
         )}
 
-        {/* Notifications Dropdown */}
+        {/* Theme toggle */}
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={theme === 'light' ? 'Switch to Evening theme' : 'Switch to Light theme'}
+          title={theme === 'light' ? 'Evening theme' : 'Light theme'}
+          className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors"
+        >
+          {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+        </button>
+
+        {/* Notifications */}
         <div className="relative">
           <button
-            onClick={() => setShowNotifs(!showNotifs)}
-            className="relative rounded-lg border border-[#1C2638] bg-[#0D111B] p-2 text-[#929DB2] hover:border-[#2C3C58] hover:text-[#F4F7FF] transition-all"
-            title="Notifications"
+            type="button"
+            onClick={() => setShowNotifs((v) => !v)}
+            aria-label={`Notifications (${unreadCount} unread)`}
+            className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors"
           >
             <Bell className="h-4 w-4" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#FF6178] text-[9px] font-bold text-white">
-                {unreadCount}
+              <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--accent-primary)] px-1 text-[10px] font-semibold text-white">
+                {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
           </button>
 
           {showNotifs && (
-            <div className="absolute right-0 mt-2 w-80 rounded-xl border border-[#1C2638] bg-[#0D111B] p-3 shadow-2xl backdrop-blur-2xl z-50">
-              <div className="flex items-center justify-between border-b border-[#1C2638] pb-2 mb-2">
-                <span className="text-xs font-semibold text-[#F4F7FF]">Notifications</span>
+            <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-[var(--shadow-elevated)] z-50">
+              <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
+                <h3 className="font-heading text-sm font-semibold text-[var(--text-primary)]">
+                  Notifications
+                </h3>
                 {unreadCount > 0 && (
                   <button
+                    type="button"
                     onClick={handleMarkAllRead}
-                    className="text-[10px] text-[#54E7FF] hover:underline"
+                    className="flex items-center gap-1 text-xs font-medium text-[var(--accent-primary)] hover:underline"
                   >
-                    Mark all read
+                    <CheckCheck className="h-3.5 w-3.5" />
+                    <span>Mark all read</span>
                   </button>
                 )}
               </div>
-
-              <div className="max-h-72 space-y-2 overflow-y-auto">
+              <div className="max-h-80 overflow-y-auto divide-y divide-[var(--border-subtle)] mt-1">
                 {notifications.length === 0 ? (
-                  <p className="py-4 text-center text-xs text-[#5E6A80]">No notifications recorded.</p>
+                  <p className="py-8 text-center text-xs text-[var(--text-muted)]">
+                    All quiet — no notifications yet.
+                  </p>
                 ) : (
-                  notifications.map((n) => (
+                  notifications.slice(0, 8).map((n) => (
                     <div
                       key={n.id}
-                      className={`rounded-lg border p-2 text-xs transition-all ${
-                        n.read
-                          ? 'border-[#1C2638]/50 bg-[#080B12]/40 text-[#929DB2]'
-                          : 'border-[#54E7FF]/30 bg-[#121927] text-[#F4F7FF]'
+                      className={`py-3 px-2 rounded-lg transition-colors ${
+                        n.read ? 'opacity-75' : 'bg-[var(--accent-primary-soft)]/50'
                       }`}
                     >
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="font-semibold text-[11px] text-[#54E7FF]">{n.title}</span>
-                        <span className="text-[9px] font-mono text-[#5E6A80]">
-                          {new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                          {n.title}
+                        </span>
+                        <span className="text-[11px] text-[var(--text-muted)] shrink-0">
+                          {new Date(n.created_at).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
                         </span>
                       </div>
-                      <p className="text-[11px] text-[#929DB2] leading-snug">{n.message}</p>
+                      <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
+                        {n.message}
+                      </p>
                     </div>
                   ))
                 )}

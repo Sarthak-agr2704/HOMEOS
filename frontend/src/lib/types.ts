@@ -90,7 +90,7 @@ export interface PredictionModel {
   time_window?: string;
   generated_at: string;
   valid_until?: string;
-  status: 'active' | 'insufficient_data' | 'dismissed';
+  status: 'active' | 'insufficient_data' | 'dismissed' | 'learning' | 'emerging_pattern' | 'established' | 'pattern_changed' | 'expired';
   feedback?: 'useful' | 'incorrect' | 'dismissed';
 }
 

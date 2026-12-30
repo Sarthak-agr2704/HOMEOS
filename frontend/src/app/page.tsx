@@ -2,247 +2,346 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
-  ShieldAlert,
-  Activity,
-  Cpu,
-  BrainCircuit,
-  Sparkles,
-  ArrowRight,
   ShieldCheck,
-  Zap,
+  AlertTriangle,
+  Cpu,
+  Activity,
+  Sparkles,
+  MessageCircle,
+  ArrowRight,
+  Thermometer,
+  CalendarClock,
   PlayCircle,
-  HelpCircle,
-  Clock
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { HomeOverviewModel } from '@/lib/types';
 import { FloorPlanSVG } from '@/components/home/FloorPlanSVG';
 import { IntelligenceBriefing } from '@/components/home/IntelligenceBriefing';
 import { RecentEventStream } from '@/components/home/RecentEventStream';
-import { ScenarioBar } from '@/components/simulator/ScenarioBar';
+import {
+  AmbientCard,
+  MetricTile,
+  SectionHeading,
+  StatusPill,
+  LoadingSkeleton,
+} from '@/components/ui/AmbientPrimitives';
+
+function getGreeting(): string {
+  const hr = new Date().getHours();
+  if (hr < 12) return 'Good morning. Your home is ready for the day.';
+  if (hr < 17) return "Good afternoon. Here's what's happening at home.";
+  return 'Good evening. Your home is winding down.';
+}
 
 export default function HomeOverviewPage() {
+  const router = useRouter();
   const [overview, setOverview] = useState<HomeOverviewModel | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedRoom, setSelectedRoom] = useState<string | null>(null);
   const [quickQuery, setQuickQuery] = useState('');
-
-  const loadData = async () => {
-    try {
-      const data = await api.getHomeOverview();
-      setOverview(data);
-    } catch (err) {
-      console.error('Failed to load overview:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   useEffect(() => {
     let active = true;
     const load = () => {
-      api.getHomeOverview()
+      api
+        .getHomeOverview()
         .then((data) => {
-          if (active) setOverview(data);
+          if (active) {
+            setOverview(data);
+            setError(null);
+          }
         })
-        .catch((err) => console.error('Failed to load overview:', err))
+        .catch(() => {
+          if (active) setError('Unable to reach the HOME//OS backend right now.');
+        })
         .finally(() => {
           if (active) setLoading(false);
         });
     };
     load();
-    const interval = setInterval(load, 3000);
+    const interval = setInterval(load, 10000);
     return () => {
       active = false;
       clearInterval(interval);
     };
   }, []);
 
-  return (
-    <div className="space-y-8 max-w-7xl mx-auto pb-12">
-      {/* Cinematic Hero Section */}
-      <div className="relative overflow-hidden rounded-3xl border border-[#1C2638] bg-gradient-to-r from-[#0D111B] via-[#121927] to-[#0A0E18] p-8 shadow-2xl">
-        <div className="absolute top-0 right-0 -mt-16 -mr-16 h-80 w-80 rounded-full bg-[#54E7FF]/10 blur-3xl pointer-events-none" />
+  const handleAskSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = quickQuery.trim();
+    if (!q) {
+      router.push('/assistant');
+      return;
+    }
+    router.push(`/assistant?q=${encodeURIComponent(q)}`);
+  };
 
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="font-mono text-xs uppercase tracking-widest text-[#54E7FF]">
-                Physical Intelligence Core
-              </span>
-              <span className="rounded-full bg-[#54E7FF]/15 px-2.5 py-0.5 text-[10px] font-mono text-[#54E7FF]">
-                HAVEN OBSIDIAN
-              </span>
+  if (loading && !overview) {
+    return (
+      <div className="space-y-6 max-w-6xl mx-auto">
+        <LoadingSkeleton className="h-44" />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <LoadingSkeleton className="h-28" />
+          <LoadingSkeleton className="h-28" />
+          <LoadingSkeleton className="h-28" />
+          <LoadingSkeleton className="h-28" />
+        </div>
+        <LoadingSkeleton className="h-80" />
+      </div>
+    );
+  }
+
+  const hasIncidents = (overview?.incidents_requiring_review ?? 0) > 0;
+  const safetyTone = hasIncidents ? 'caution' : 'healthy';
+
+  return (
+    <div className="space-y-8 max-w-6xl mx-auto pb-8">
+      {/* Section A: Personalized Welcome Hero */}
+      <section className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-[var(--shadow-card)] p-6 sm:p-8 lg:p-10 relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-[var(--accent-sage-soft)] blur-3xl opacity-80"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-[var(--accent-primary-soft)] blur-3xl opacity-80"
+        />
+
+        <div className="relative flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="space-y-3 max-w-2xl">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusPill
+                label={hasIncidents ? 'Attention suggested' : 'In harmony'}
+                tone={safetyTone}
+              />
+              {overview?.household_name && (
+                <span className="text-xs font-medium text-[var(--text-muted)]">
+                  {overview.household_name}
+                </span>
+              )}
             </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#F4F7FF]">
-              Your home, understood.
+
+            <h1 className="font-heading text-2xl sm:text-3xl lg:text-4xl font-semibold text-[var(--text-primary)] tracking-tight leading-tight">
+              {getGreeting()}
             </h1>
-            <p className="text-sm text-[#929DB2] mt-2 max-w-2xl leading-relaxed">
-              Translating physical events into contextual awareness, persistent memory, and predictive intelligence.
+
+            <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
+              {overview?.briefing?.summary ||
+                'Your home, in harmony. A home that understands you.'}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              href="/demo"
-              className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#54E7FF] to-[#A78BFA] px-4 py-2.5 text-xs font-bold text-[#080B12] shadow-[0_0_20px_rgba(84,231,255,0.3)] hover:opacity-95 transition-all"
-            >
-              <PlayCircle className="h-4 w-4" />
-              <span>Hackathon 3-Min Demo</span>
-            </Link>
-
+          <div className="flex flex-wrap gap-2.5 shrink-0">
             <Link
               href="/assistant"
-              className="flex items-center gap-2 rounded-xl border border-[#1C2638] bg-[#0D111B] px-4 py-2.5 text-xs font-semibold text-[#F4F7FF] hover:border-[#54E7FF]/40 hover:bg-[#121927] transition-all"
+              className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors"
             >
-              <Sparkles className="h-4 w-4 text-[#A78BFA]" />
-              <span>Ask Assistant</span>
+              <MessageCircle className="h-4 w-4" />
+              <span>Ask your home</span>
+            </Link>
+            <Link
+              href="/demo"
+              className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors"
+            >
+              <PlayCircle className="h-4 w-4 text-[var(--accent-primary)]" />
+              <span>Demo Studio</span>
             </Link>
           </div>
         </div>
+      </section>
 
-        {/* Primary Metrics Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-8 pt-6 border-t border-[#1C2638]/70">
-          <div>
-            <span className="text-[11px] font-mono uppercase tracking-wider text-[#929DB2]">Household State</span>
-            <div className="flex items-center gap-2 mt-1">
-              <span className={`h-2 w-2 rounded-full ${overview?.incidents_requiring_review ? 'bg-[#FF6178] animate-pulse' : 'bg-[#5EE6A8]'}`} />
-              <span className="text-sm font-bold text-[#F4F7FF] truncate">
-                {overview?.household_state || 'Nominal'}
-              </span>
-            </div>
-          </div>
-
-          <div>
-            <span className="text-[11px] font-mono uppercase tracking-wider text-[#929DB2]">Events Today</span>
-            <p className="text-sm font-bold font-mono text-[#54E7FF] mt-1">
-              {overview?.events_recorded_today || 0} Recorded
-            </p>
-          </div>
-
-          <div>
-            <span className="text-[11px] font-mono uppercase tracking-wider text-[#929DB2]">Guardian Review</span>
-            <p className={`text-sm font-bold font-mono mt-1 ${overview?.incidents_requiring_review ? 'text-[#FF6178]' : 'text-[#5EE6A8]'}`}>
-              {overview?.incidents_requiring_review || 0} Open Incidents
-            </p>
-          </div>
-
-          <div>
-            <span className="text-[11px] font-mono uppercase tracking-wider text-[#929DB2]">Sensors Online</span>
-            <p className="text-sm font-bold font-mono text-[#F4F7FF] mt-1">
-              {overview?.connected_devices_count || 10} / 10 Connected
-            </p>
-          </div>
+      {error && (
+        <div className="rounded-2xl border border-[var(--status-caution-border)] bg-[var(--status-caution-bg)] p-4 text-sm text-[var(--status-caution)] flex items-center gap-2.5">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span>{error}</span>
         </div>
-      </div>
-
-      {/* Simulator Scenario Controller */}
-      <ScenarioBar onEventGenerated={loadData} />
-
-      {/* Intelligence Briefing Banner */}
-      {overview?.briefing && (
-        <IntelligenceBriefing briefing={overview.briefing} />
       )}
 
-      {/* Interactive Floor Plan Blueprint */}
-      {overview && (
-        <FloorPlanSVG
-          locations={overview.locations}
-          devices={[]}
-          recentEvents={overview.recent_events}
-          incidents={overview.unresolved_incidents}
+      {/* Section B: Home at a Glance */}
+      <section className="space-y-4">
+        <SectionHeading
+          eyebrow="At a glance"
+          title="Home status"
+          subtitle="Live summary drawn strictly from connected sensors and recorded events."
         />
-      )}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <MetricTile
+            label="Guardian safety"
+            value={hasIncidents ? `${overview?.incidents_requiring_review} to review` : 'Calm'}
+            hint={
+              hasIncidents
+                ? 'Unresolved incidents need your attention'
+                : 'No open incidents recorded'
+            }
+            icon={hasIncidents ? <AlertTriangle className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
+            tone={hasIncidents ? 'caution' : 'healthy'}
+          />
+          <MetricTile
+            label="Connected devices"
+            value={overview?.connected_devices_count ?? 0}
+            hint="Reporting online telemetry"
+            icon={<Cpu className="h-4 w-4" />}
+            tone="healthy"
+          />
+          <MetricTile
+            label="Activity today"
+            value={overview?.events_recorded_today ?? 0}
+            hint="Events recorded since midnight"
+            icon={<Activity className="h-4 w-4" />}
+            tone="accent"
+          />
+          <MetricTile
+            label="Environmental comfort"
+            value="Not paired"
+            hint="Connect a temperature sensor to view readings"
+            icon={<Thermometer className="h-4 w-4" />}
+            tone="neutral"
+          />
+        </div>
+      </section>
 
-      {/* Split Grid: Live Event Feed & Predictive Insight */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Recent Events Feed */}
+      {/* Section C + D: Intelligent Home Briefing & Interactive Floor Plan */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-5">
+          {overview?.briefing && (
+            <IntelligenceBriefing
+              briefing={overview.briefing}
+              hasIncidents={hasIncidents}
+            />
+          )}
+        </div>
         <div className="lg:col-span-7">
-          <RecentEventStream events={overview?.recent_events || []} />
+          <FloorPlanSVG
+            locations={overview?.locations ?? []}
+            unresolvedIncidents={overview?.unresolved_incidents ?? []}
+            activeLocationId={selectedRoom}
+            onSelectLocation={(id) => setSelectedRoom((prev) => (prev === id ? null : id))}
+          />
+        </div>
+      </section>
+
+      {/* Section E + F + G: Recent Moments, Ask Your Home, Upcoming Routine */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-7">
+          <RecentEventStream
+            events={overview?.recent_events ?? []}
+            filterLocationId={selectedRoom}
+            onClearFilter={() => setSelectedRoom(null)}
+          />
         </div>
 
-        {/* Predictive Intelligence & Quick Query */}
         <div className="lg:col-span-5 space-y-6">
-          {/* Predictive Insight Card */}
-          <div className="rounded-2xl border border-[#1C2638] bg-[#0D111B]/80 p-5 shadow-2xl backdrop-blur-xl">
-            <div className="flex items-center justify-between border-b border-[#1C2638] pb-3 mb-4">
-              <div className="flex items-center gap-2">
-                <BrainCircuit className="h-4 w-4 text-[#A78BFA]" />
-                <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-[#F4F7FF]">
-                  Predictive Intelligence
+          {/* Ask your home */}
+          <AmbientCard className="p-6 space-y-4">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]">
+                <MessageCircle className="h-4 w-4" />
+              </span>
+              <div>
+                <h3 className="font-heading text-base font-semibold text-[var(--text-primary)]">
+                  Ask your home
                 </h3>
+                <p className="text-xs text-[var(--text-muted)]">
+                  Grounded answers from your real household history.
+                </p>
               </div>
-              <Link href="/predictions" className="text-[11px] text-[#A78BFA] hover:underline">
-                View All
+            </div>
+
+            <form onSubmit={handleAskSubmit} className="flex gap-2">
+              <input
+                type="text"
+                value={quickQuery}
+                onChange={(e) => setQuickQuery(e.target.value)}
+                placeholder="What happened while I was away?"
+                className="flex-1 min-w-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
+              />
+              <button
+                type="submit"
+                className="rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-4 py-2.5 text-sm font-medium text-white shrink-0 transition-colors"
+              >
+                Ask
+              </button>
+            </form>
+
+            <div className="flex flex-wrap gap-2">
+              {[
+                'When was my last delivery?',
+                'Is anything unusual?',
+                'Check sensor health',
+              ].map((prompt) => (
+                <button
+                  key={prompt}
+                  type="button"
+                  onClick={() => router.push(`/assistant?q=${encodeURIComponent(prompt)}`)}
+                  className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] px-3 py-1.5 text-xs text-[var(--text-secondary)] transition-colors"
+                >
+                  {prompt}
+                </button>
+              ))}
+            </div>
+          </AmbientCard>
+
+          {/* Upcoming moments / Latest prediction */}
+          <AmbientCard className="p-6 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-sage-soft)] text-[var(--accent-secondary)]">
+                  <CalendarClock className="h-4 w-4" />
+                </span>
+                <div>
+                  <h3 className="font-heading text-base font-semibold text-[var(--text-primary)]">
+                    Upcoming moments
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Patterns learned from your household.
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/predictions"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-primary)] hover:underline"
+              >
+                <span>Insights</span>
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
 
             {overview?.latest_prediction ? (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-sm font-bold text-[#F4F7FF]">
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-[var(--text-primary)]">
                     {overview.latest_prediction.title}
-                  </h4>
-                  <span className="rounded bg-[#5EE6A8]/15 px-2 py-0.5 text-[10px] font-mono font-bold text-[#5EE6A8]">
-                    {Math.round(overview.latest_prediction.confidence * 100)}% CONFIDENCE
                   </span>
+                  <StatusPill
+                    label={`N=${overview.latest_prediction.sample_size}`}
+                    tone={overview.latest_prediction.sample_size >= 5 ? 'healthy' : 'neutral'}
+                    showIcon={false}
+                    className="py-0.5 text-[11px]"
+                  />
                 </div>
-
-                <p className="text-xs text-[#929DB2] leading-relaxed">
+                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                   {overview.latest_prediction.description}
                 </p>
-
-                <div className="rounded-lg bg-[#080B12] p-2.5 border border-[#1C2638] text-[11px] text-[#54E7FF] font-mono">
-                  Evidence: {overview.latest_prediction.evidence}
-                </div>
+                {overview.latest_prediction.time_window && (
+                  <p className="text-xs font-medium text-[var(--accent-secondary)]">
+                    Window: {overview.latest_prediction.time_window}
+                  </p>
+                )}
               </div>
             ) : (
-              <div className="py-4 text-xs text-[#5E6A80] italic">
-                Accumulating physical event history to establish qualified predictive patterns.
+              <div className="rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-elevated)] p-4 text-xs text-[var(--text-secondary)] flex items-start gap-2.5">
+                <Sparkles className="h-4 w-4 shrink-0 text-[var(--accent-secondary)] mt-0.5" />
+                <span>
+                  Still learning your household rhythms. Patterns appear once enough distinct observations are recorded.
+                </span>
               </div>
             )}
-          </div>
-
-          {/* Quick Ask HOME//OS Panel */}
-          <div className="rounded-2xl border border-[#1C2638] bg-[#0D111B]/80 p-5 shadow-2xl backdrop-blur-xl">
-            <div className="flex items-center gap-2 mb-3">
-              <Sparkles className="h-4 w-4 text-[#54E7FF]" />
-              <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-[#F4F7FF]">
-                Ask HOME//OS
-              </h3>
-            </div>
-
-            <p className="text-xs text-[#929DB2] mb-4">
-              Ask natural-language inquiries grounded in verified physical event history.
-            </p>
-
-            <div className="space-y-2 mb-4">
-              {[
-                'What happened while I was away?',
-                'When was the last delivery?',
-                'Is anything unusual happening?'
-              ].map((q) => (
-                <Link
-                  key={q}
-                  href={`/assistant?q=${encodeURIComponent(q)}`}
-                  className="flex items-center justify-between rounded-xl border border-[#1C2638] bg-[#080B12] p-2.5 text-xs text-[#929DB2] hover:border-[#54E7FF]/40 hover:text-[#54E7FF] transition-all"
-                >
-                  <span>{q}</span>
-                  <ArrowRight className="h-3 w-3" />
-                </Link>
-              ))}
-            </div>
-
-            <Link
-              href="/assistant"
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#121927] border border-[#1C2638] p-2.5 text-xs font-semibold text-[#F4F7FF] hover:bg-[#192236] transition-all"
-            >
-              <span>Open Full Conversational Console</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
+          </AmbientCard>
         </div>
-      </div>
+      </section>
     </div>
   );
 }
