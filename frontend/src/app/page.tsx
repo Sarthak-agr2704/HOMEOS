@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { HomeOverviewModel } from '@/lib/types';
-import { FloorPlanSVG } from '@/components/home/FloorPlanSVG';
+import { RoomExplorer } from '@/components/living-space/RoomExplorer';
 import { IntelligenceBriefing } from '@/components/home/IntelligenceBriefing';
 import { RecentEventStream } from '@/components/home/RecentEventStream';
 import {
@@ -203,7 +203,21 @@ export default function HomeOverviewPage() {
         </div>
       </section>
 
-      {/* Section C + D: Intelligent Home Briefing & Interactive Floor Plan */}
+      {/* Interactive 3D Living Space Hero */}
+      <section className="space-y-4">
+        <SectionHeading
+          eyebrow="Living Space"
+          title="Enter your home"
+          subtitle="Orbit the miniature home, open the roof to inspect rooms, or select any household object to jump to its intelligence module."
+        />
+        <RoomExplorer
+          locations={overview?.locations ?? []}
+          unresolvedIncidents={overview?.unresolved_incidents ?? []}
+          onSelectLocation={(id) => setSelectedRoom((prev) => (prev === id ? null : id))}
+        />
+      </section>
+
+      {/* Section C: Intelligent Home Briefing */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-5">
           {overview?.briefing && (
@@ -214,26 +228,17 @@ export default function HomeOverviewPage() {
           )}
         </div>
         <div className="lg:col-span-7">
-          <FloorPlanSVG
-            locations={overview?.locations ?? []}
-            unresolvedIncidents={overview?.unresolved_incidents ?? []}
-            activeLocationId={selectedRoom}
-            onSelectLocation={(id) => setSelectedRoom((prev) => (prev === id ? null : id))}
-          />
-        </div>
-      </section>
-
-      {/* Section E + F + G: Recent Moments, Ask Your Home, Upcoming Routine */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-7">
           <RecentEventStream
             events={overview?.recent_events ?? []}
             filterLocationId={selectedRoom}
             onClearFilter={() => setSelectedRoom(null)}
           />
         </div>
+      </section>
 
-        <div className="lg:col-span-5 space-y-6">
+      {/* Section F + G: Ask Your Home & Upcoming Moments */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-7">
           {/* Ask your home */}
           <AmbientCard className="p-6 space-y-4">
             <div className="flex items-center gap-2.5">
@@ -283,7 +288,9 @@ export default function HomeOverviewPage() {
               ))}
             </div>
           </AmbientCard>
+        </div>
 
+        <div className="lg:col-span-5">
           {/* Upcoming moments / Latest prediction */}
           <AmbientCard className="p-6 space-y-3">
             <div className="flex items-center justify-between gap-2">
